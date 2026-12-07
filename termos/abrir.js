@@ -29,7 +29,13 @@
   function avisarDownload() {
     var orig = HTMLAnchorElement.prototype.click;
     if (orig.__lico) return;
+    // v34: guarda os arquivos criados (blob) para o gerador poder entregar os downloads ao sistema
+    var blobs = {}, origURL = URL.createObjectURL;
+    URL.createObjectURL = function (o) { var u = origURL.apply(URL, arguments); try { if (o instanceof Blob) blobs[u] = o; } catch (e) {} return u; };
     var novo = function () {
+      // v34: no gerador, quem baixa é o sistema (Word, Excel e .json saem juntos, sem o navegador bloquear "vários downloads")
+      try { var nm0 = this.getAttribute("download"), bl = blobs[this.href];
+        if (window.__gerViaPai && nm0 && bl) { bl.arrayBuffer().then(function (buf) { window.parent.postMessage({ tipo: "baixar", nome: nm0, tipoMime: bl.type || "", buf: buf }, "*", [buf]); }); return; } } catch (e) {}
       try { if (this.hasAttribute("download")) window.parent.postMessage({ tipo: "termo-baixado", arquivo: this.getAttribute("download") || "" }, "*"); } catch (e) {}
       // v25: o PDF gerado também vai para o sistema (ex.: salvar o formulário interno na pasta do cadastro)
       try { var nm = this.getAttribute("download") || "", hr = this.href || "";
@@ -43,6 +49,7 @@
   // roda DENTRO da página do app (depois do document.write). Não usa nada de fora desta função.
   function dentroDoApp(P) {
     var gerador = typeof buildDataRow === "function";
+    if (gerador) window.__gerViaPai = true;
     function msg(o) { parent.postMessage(o, "*"); }
     window.addEventListener("message", function (e) {
       if (e.source !== parent || !e.data) return;
@@ -55,6 +62,61 @@
       if (d.acao === "salvar") { if (typeof validarAntesDeGerar === "function" && !validarAntesDeGerar()) return; msg({ tipo: "gerador-salvar", linha: buildDataRow(), form: coletarDadosFormulario(), rascunho: P.rasc }); }
       if (d.acao === "rascunho-sistema") { var l = null; try { l = buildDataRow(); } catch (x) {} msg({ tipo: "gerador-rascunho", linha: l, form: coletarDadosFormulario(), rascunho: P.rasc, fechar: !!d.fechar }); }
     });
+    function abasGerador(comDados) {
+      var cont = document.querySelector(".container"), side = document.getElementById("sidebarRapido"); if (!cont || !side) return;
+      var root = document.documentElement; root.classList.add("ger-abas");
+      var css = document.createElement("style");
+      css.textContent = ".ger-abas .sidebar-rapido{display:none!important}.ger-abas .container,.ger-abas .main{margin-left:auto!important;margin-right:auto!important;max-width:1180px!important}" +
+        ".ger-abas .ger-off{display:none!important}.ger-abas .section.collapsed .section-body{display:block!important}.ger-abas .section .toggle-icon{display:none}" +
+        ".ger-tabs{position:sticky;top:0;z-index:40;background:#f0f4fb;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0 8px;margin:-6px 0 10px;border-bottom:1px solid #cfdcf0}" +
+        ".ger-tabs .gt{border:1px solid #cfdcf0;background:#fff;border-radius:16px;padding:5px 12px;font:600 13px system-ui,sans-serif;color:#1a2d6b;cursor:pointer;white-space:nowrap}" +
+        ".ger-tabs .gt.on{background:#1a2d6b;border-color:#1a2d6b;color:#fff}.ger-tabs .gt.ok{background:#e3f4e6;border-color:#8fcf9c;color:#1e7a34}.ger-tabs .gt.ok.on{background:#1e7a34;border-color:#1e7a34;color:#fff}" +
+        ".ger-tabs .gt.ok::after{content:' ✓'}.ger-tabs .gt-tudo{margin-left:auto;background:transparent;border-style:dashed}.ger-tabs .contract-id-bar{margin:0!important;padding:3px 10px!important;border-radius:16px!important}" +
+        ".ger-nav{display:flex;justify-content:space-between;gap:8px;margin:4px 0 20px}.ger-nav button{border:1px solid #cfdcf0;background:#fff;border-radius:6px;padding:7px 16px;font:600 13px system-ui,sans-serif;color:#1a2d6b;cursor:pointer}.ger-nav button.pri{background:#1a2d6b;color:#fff;border-color:#1a2d6b}" +
+        ".ger-abas .section{margin-bottom:8px!important}.ger-abas .section-body{padding:12px 14px!important}.ger-abas .opcao-btn{padding:6px 12px!important;min-height:0!important}.ger-abas .grid-2,.ger-abas .grid-3,.ger-abas .grid-4{gap:10px!important}" +
+        ".ger-abas.ger-tudo .ger-off{display:revert!important}.ger-abas.ger-tudo .ger-nav{display:none}";
+      document.head.appendChild(css);
+      var bar = document.createElement("div"); bar.className = "ger-tabs";
+      var cid = document.getElementById("contractIdBar"); if (cid) bar.appendChild(cid);
+      var defs = [{ id: "ger-ini", t: "📥 Importar / buscar", els: [document.getElementById("dropzone_import"), document.querySelector(".busca-cadastro-card")] }];
+      [].forEach.call(side.querySelectorAll('.sidebar-item[href^="#sec-"]'), function (it) { var sid = it.getAttribute("data-secao-check") || it.getAttribute("href").slice(1); defs.push({ id: sid, t: (it.querySelector("span") || it).textContent.trim(), item: it, els: [document.getElementById(sid)] }); });
+      var atual = "";
+      var visiveis = function () { return defs.filter(function (d) { return !d.item || d.item.style.display !== "none"; }); };
+      var mostrar = function (id) {
+        atual = id;
+        defs.forEach(function (d) { d.els.forEach(function (e) { if (e) e.classList.toggle("ger-off", d.id !== id); }); d.btn.classList.toggle("on", d.id === id); });
+        var sec = document.getElementById(id); if (sec) sec.classList.remove("collapsed");
+        var vs = visiveis(), i = vs.map(function (d) { return d.id; }).indexOf(id);
+        ant.hidden = i <= 0; prox.hidden = i < 0 || i >= vs.length - 1; if (!prox.hidden) prox.textContent = "Próxima: " + vs[i + 1].t + " ›";
+        window.scrollTo(0, 0);
+      };
+      defs.forEach(function (d) { var b = document.createElement("button"); b.type = "button"; b.className = "gt"; b.textContent = d.t; b.addEventListener("click", function () { root.classList.remove("ger-tudo"); mostrar(d.id); }); d.btn = b; bar.appendChild(b); });
+      var tudo = document.createElement("button"); tudo.type = "button"; tudo.className = "gt gt-tudo"; tudo.textContent = "☰ Ver tudo";
+      tudo.title = "Mostra todas as seções numa página só (como antes)"; tudo.addEventListener("click", function () { var on = root.classList.toggle("ger-tudo"); tudo.textContent = on ? "▦ Ver por abas" : "☰ Ver tudo"; if (!on) mostrar(atual); });
+      bar.appendChild(tudo);
+      cont.insertBefore(bar, cont.firstChild);
+      var nav = document.createElement("div"); nav.className = "ger-nav";
+      var ant = document.createElement("button"); ant.type = "button"; ant.textContent = "‹ Anterior";
+      var prox = document.createElement("button"); prox.type = "button"; prox.className = "pri";
+      ant.addEventListener("click", function () { var vs = visiveis(), i = vs.map(function (d) { return d.id; }).indexOf(atual); if (i > 0) mostrar(vs[i - 1].id); });
+      prox.addEventListener("click", function () { var vs = visiveis(), i = vs.map(function (d) { return d.id; }).indexOf(atual); if (i >= 0 && i < vs.length - 1) mostrar(vs[i + 1].id); });
+      nav.appendChild(ant); nav.appendChild(prox); cont.appendChild(nav);
+      var atualizar = function () {
+        defs.forEach(function (d) { var ck = d.item && d.item.querySelector(".sidebar-check"); d.btn.classList.toggle("ok", !!(ck && ck.textContent.indexOf("✅") >= 0)); d.btn.hidden = !!(d.item && d.item.style.display === "none"); });
+        if (atual && visiveis().every(function (d) { return d.id !== atual; })) mostrar(visiveis()[0].id);
+      };
+      new MutationObserver(atualizar).observe(side, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["style"] });
+      // quem manda "ir para a seção" (avisos de campo faltando) troca de aba
+      var irOrig = window.irParaSecao; if (typeof irOrig === "function") window.irParaSecao = function (ev, id) { if (!root.classList.contains("ger-tudo")) { if (ev && ev.preventDefault) ev.preventDefault(); mostrar(id); return; } return irOrig.apply(this, arguments); };
+      var valOrig = window.validarAntesDeGerar;
+      if (typeof valOrig === "function") window.validarAntesDeGerar = function () { var r = valOrig.apply(this, arguments);
+        if (!r && !root.classList.contains("ger-tudo")) { var e = document.querySelector(".campo-erro"), sec = e && e.closest(".section"); if (sec) { mostrar(sec.id); setTimeout(function () { e.scrollIntoView({ block: "center" }); }, 50); } } return r; };
+      atualizar();
+      // contrato já preenchido: começa na primeira seção que ainda falta; contrato novo: em Importar/buscar
+      var inicio = function () { var pend = visiveis().filter(function (d) { return d.item && !d.btn.classList.contains("ok"); }); mostrar(pend.length ? pend[0].id : visiveis()[1] ? visiveis()[1].id : "ger-ini"); };
+      if (comDados) { mostrar(visiveis()[1] ? visiveis()[1].id : "ger-ini"); setTimeout(function () { if (atual === (visiveis()[1] || {}).id) inicio(); }, 1800); }
+      else mostrar("ger-ini");
+    }
     function ir() {
       if (gerador) {
         var cid = document.getElementById("contractId");
@@ -67,6 +129,14 @@
             var it = (l || []).find(function (x) { return x.contractId === P.cod; });
             if (it) { aplicarDadosFormulario(it.campos); if (typeof reformatarCamposImportados === "function") reformatarCamposImportados(it.campos); }
             if (cid) cid.value = P.rasc ? (P.novo || "") : P.cod;
+            // v34: só baixar o Excel e/ou o .json de um contrato pronto (sem conferir campos obrigatórios) e fechar
+            if (P.auto) setTimeout(function () {
+              try {
+                if (/json/.test(P.auto)) salvarProgresso();
+                if (/excel/.test(P.auto)) { var v0 = window.validarAntesDeGerar; window.validarAntesDeGerar = function () { return true; }; try { gerarExcel(); } finally { window.validarAntesDeGerar = v0; } }
+                setTimeout(function () { msg({ tipo: "gerador-auto-ok", achou: !!it }); }, 1500); // dá tempo de os arquivos chegarem ao sistema
+              } catch (x) { msg({ tipo: "gerador-auto-ok", erro: String((x && x.message) || x) }); }
+            }, 300);
           });
         } else if (P.novo && cid && !cid.value) cid.value = P.novo;
         // o rodapé do app sai: os botões ficam no cabeçalho do sistema
@@ -75,6 +145,8 @@
           "@media (min-width:1000px){.sidebar-rapido{display:block!important;position:fixed;left:10px;top:10px;width:210px;max-height:calc(100vh - 20px);overflow-y:auto;background:#fff;border:1px solid #cfdcf0;border-radius:10px;padding:12px;z-index:50}" +
           ".sidebar-rapido.completo{background:#eaf7ec;border-color:#a8dab1}.container,.main{margin-left:230px!important;max-width:none!important;margin-right:12px!important}}";
         document.head.appendChild(st);
+        // v34: gerador em ABAS (uma seção por vez, aba verde com ✓ quando completa) — "Ver tudo" volta à página inteira
+        try { abasGerador(!!(P.cod || P.form || P.campos)); } catch (x) { console.warn(x); }
         var av = document.getElementById("avisoPendencias");
         if (av) { var envia = function () { msg({ tipo: "gerador-status", texto: av.textContent.trim().slice(0, 160) }); }; new MutationObserver(envia).observe(av, { childList: true, subtree: true, characterData: true }); envia(); }
         // qualquer coisa digitada/clicada pela pessoa marca o formulário como "mexido"
@@ -128,7 +200,7 @@
     });
     html = html.replace(/https?:\/\/[^'"]+\/pdf\.worker\.min\.js/g, "vendor/pdf.worker.min.js");
     // script que roda dentro do app: preenche o contrato, liga os botões do cabeçalho do sistema etc.
-    var auto = "<script>(" + dentroDoApp.toString() + ")(" + JSON.stringify({ cod: d.codigo || "", novo: d.novoCodigo || "", form: d.form || null, rasc: d.rascunho || "", campos: d.campos || null, dados: d.dados || null, imovel: d.imovel || null, gerarPdf: !!d.gerarPdf }).replace(/</g, "\\u003c") + ");<\/script>";
+    var auto = "<script>(" + dentroDoApp.toString() + ")(" + JSON.stringify({ cod: d.codigo || "", novo: d.novoCodigo || "", form: d.form || null, rasc: d.rascunho || "", campos: d.campos || null, dados: d.dados || null, imovel: d.imovel || null, gerarPdf: !!d.gerarPdf, auto: d.auto || "" }).replace(/</g, "\\u003c") + ");<\/script>";
     var aviso = avisos.length ? '<div style="background:#fde8ea;color:#c8192e;padding:8px 14px;font:600 13px system-ui">Aviso: ' + avisos.join(" ") + "</div>" : "";
     // visual igual ao do sistema (sem cabeçalho próprio, letras menores, página mais larga)
     var estilo = "<style>header{display:none!important}.intro{display:none!important}body{font-size:14px;line-height:1.45;background:#f0f4fb}" +
@@ -151,5 +223,5 @@
     instalarFetch(d.xlsx, d.arquivos || {}); // garante a troca também depois da reabertura do documento
     avisarDownload();
   });
-  window.parent.postMessage({ tipo: "termo-pronto", versao: 27 }, "*"); // v27: o sistema confere a versão deste arquivo
+  window.parent.postMessage({ tipo: "termo-pronto", versao: 34 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
 })();

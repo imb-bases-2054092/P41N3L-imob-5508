@@ -3747,13 +3747,15 @@ function textoQualificacao2Pessoas(pessoa1, pessoa2, casadosEntreSi, regime, dat
   const inscrito = p => (p.sexo === 'Feminino' ? 'inscrita' : 'inscrito');
 
   if (casadosEntreSi === 'Sim') {
-    const termoConjuge = pessoa1.sexo === 'Feminino' ? 'seu marido' : 'sua mulher';
+    // v34: o termo depende de quem é a 2ª pessoa (casal de duas mulheres = "sua esposa"; de dois homens = "seu marido")
+    const termoConjuge = pessoa2.sexo === 'Feminino' ? (pessoa1.sexo === 'Feminino' ? 'sua esposa' : 'sua mulher') : 'seu marido';
+    const casados = pessoa1.sexo === 'Feminino' && pessoa2.sexo === 'Feminino' ? 'casadas' : 'casados';
     const meio1 = `, ${pessoa1.nacionalidade}, ${pessoa1.profissao}, ${portador(pessoa1)} ` +
       textoDocumentoRgCpf(pessoa1.nacionalidade, pessoa1.rg, pessoa1.cpf, inscrito(pessoa1), pessoa1.orgaoEmissorUF) +
       `, e ${termoConjuge} `;
     const meio2 = `, ${pessoa2.nacionalidade}, ${pessoa2.profissao}, ${portador(pessoa2)} ` +
       textoDocumentoRgCpf(pessoa2.nacionalidade, pessoa2.rg, pessoa2.cpf, inscrito(pessoa2), pessoa2.orgaoEmissorUF) +
-      `, casados sob o regime da ${regime} ${textoCasamentoSemData(dataCasamento) || ('no dia ' + dataCasamento)}` +
+      `, ${casados} sob o regime da ${regime} ${textoCasamentoSemData(dataCasamento) || ('no dia ' + dataCasamento)}` +
       (omitirEndereco ? '.' : `, residentes na ${enderecoGrupo}.`);
     return [{ negrito: nome1 }, { texto: meio1 }, { negrito: nome2 }, { texto: meio2 }];
   }
@@ -4595,7 +4597,7 @@ const TABELA_CONCORDANCIA_LCD = {
     "N": "autorizado",
     "O": "autorizada",
     "P": "autorizados",
-    "Q": "autorizados"
+    "Q": "autorizadas"
   },
   "#Lcd_responsabilizará": {
     "N": "responsabilizará",
@@ -4875,7 +4877,11 @@ const TABELA_CONCORDANCIA_LCT = {
     "O": "afiançada",
     "P": "afiançados",
     "Q": "afiançadas"
-  }
+  },
+  // v34: concordância que faltava (Cláusulas 9ª, 11ª e 13ª)
+  "#Lct_tenha": { "N": "tenha", "O": "tenha", "P": "tenham", "Q": "tenham" },
+  "#Lct_realizará": { "N": "realizará", "O": "realizará", "P": "realizarão", "Q": "realizarão" },
+  "#Lct_fizer": { "N": "fizer", "O": "fizer", "P": "fizerem", "Q": "fizerem" }
 } ;
 
 const TABELA_CONCORDANCIA_FDR = {
@@ -4967,7 +4973,7 @@ const TABELA_CONCORDANCIA_FDR = {
     "N": ",",
     "O": ",",
     "P": "(se casados, a responsabilidade continua com o cônjuge sobrevivo),",
-    "Q": ","
+    "Q": "(se casadas, a responsabilidade continua com o cônjuge sobrevivo),"
   }
 } ;
 
