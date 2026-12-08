@@ -132,6 +132,15 @@
             // v34: só baixar o Excel e/ou o .json de um contrato pronto (sem conferir campos obrigatórios) e fechar
             if (P.auto) setTimeout(function () {
               try {
+                if (P.auto === "word") { // v35: "Gerar contrato (Word)" pela ficha do contrato, sem abrir o gerador
+                  var pend = (typeof calcularPendencias === "function" ? calcularPendencias() : []).map(function (p) { return p.label; });
+                  if (!it || pend.length) { msg({ tipo: "gerador-auto-ok", achou: !!it, pend: pend }); return; }
+                  var ultimo = "", t0 = window.mostrarToast; window.mostrarToast = function (t) { ultimo = String(t || ""); try { return t0 && t0.apply(this, arguments); } catch (x) {} };
+                  Promise.resolve(gerarContratoWord()).then(function () {
+                    setTimeout(function () { msg({ tipo: "gerador-auto-ok", achou: true, erro: /^❌/.test(ultimo) ? ultimo.replace(/^❌\s*/, "") : "" }); }, 1500);
+                  }, function (x) { msg({ tipo: "gerador-auto-ok", achou: true, erro: String((x && x.message) || x) }); });
+                  return;
+                }
                 if (/json/.test(P.auto)) salvarProgresso();
                 if (/excel/.test(P.auto)) { var v0 = window.validarAntesDeGerar; window.validarAntesDeGerar = function () { return true; }; try { gerarExcel(); } finally { window.validarAntesDeGerar = v0; } }
                 setTimeout(function () { msg({ tipo: "gerador-auto-ok", achou: !!it }); }, 1500); // dá tempo de os arquivos chegarem ao sistema
@@ -139,14 +148,16 @@
             }, 300);
           });
         } else if (P.novo && cid && !cid.value) cid.value = P.novo;
+        // v35: depois de preencher o nº do contrato, recalcula os avisos e a barra lateral
+        [400, 1500].forEach(function (ms) { setTimeout(function () { try { if (typeof atualizarAvisoPendencias === "function") atualizarAvisoPendencias(); } catch (x) {} }, ms); });
         // o rodapé do app sai: os botões ficam no cabeçalho do sistema
         var st = document.createElement("style");
         st.textContent = ".barra-fixa{display:none!important}.container{padding-bottom:30px!important}" +
           "@media (min-width:1000px){.sidebar-rapido{display:block!important;position:fixed;left:10px;top:10px;width:210px;max-height:calc(100vh - 20px);overflow-y:auto;background:#fff;border:1px solid #cfdcf0;border-radius:10px;padding:12px;z-index:50}" +
           ".sidebar-rapido.completo{background:#eaf7ec;border-color:#a8dab1}.container,.main{margin-left:230px!important;max-width:none!important;margin-right:12px!important}}";
         document.head.appendChild(st);
-        // v34: gerador em ABAS (uma seção por vez, aba verde com ✓ quando completa) — "Ver tudo" volta à página inteira
-        try { abasGerador(!!(P.cod || P.form || P.campos)); } catch (x) { console.warn(x); }
+        // v35: sem abas (volta a página inteira); cada item da barra lateral fica verde quando a seção está completa
+        st.textContent += ".sidebar-item:has(.sidebar-check:not(:empty)){background:#e3f4e6;color:#1e7a34;border-left-color:#3aa655}.sidebar-item:has(.sidebar-check:not(:empty)):hover{background:#d3eed8}";
         var av = document.getElementById("avisoPendencias");
         if (av) { var envia = function () { msg({ tipo: "gerador-status", texto: av.textContent.trim().slice(0, 160) }); }; new MutationObserver(envia).observe(av, { childList: true, subtree: true, characterData: true }); envia(); }
         // qualquer coisa digitada/clicada pela pessoa marca o formulário como "mexido"
@@ -223,5 +234,5 @@
     instalarFetch(d.xlsx, d.arquivos || {}); // garante a troca também depois da reabertura do documento
     avisarDownload();
   });
-  window.parent.postMessage({ tipo: "termo-pronto", versao: 34 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
+  window.parent.postMessage({ tipo: "termo-pronto", versao: 35 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
 })();
