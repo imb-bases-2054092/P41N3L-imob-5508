@@ -91,12 +91,16 @@ const S = {
 };
 // Permissões: o papel define o que o banco permite com dinheiro; as abas (ver / alterar) vêm de
 // Configurações › Usuários. As regras valem também no banco (RLS), não só na tela.
+// v35: mesma ordem e nomes do menu lateral
 const ABAS = [
-  ["Financeiro", [["caixa", "Caixa e lançamentos"], ["alugueis", "Pagamentos (locatários, condomínios)"], ["depositos", "Pagamentos (locadores e despesas de locadores)"], ["atrasados", "Cobrança · inadimplência"], ["devedores", "Cobrança · devedores (ex-locatários)"], ["recibos", "Recibos (locatário e locador)"], ["notas", "Notas fiscais"]]],
-  ["Cadastros", [["locadores", "Locadores"], ["imoveis", "Imóveis"], ["contratos", "Contratos"], ["caucao", "Contas caução"], ["fornecedores", "Prestadores e lojas"]]],
-  ["Vendas", [["vendas", "Vendas"]]],
-  ["Gestão", [["tarefas", "Tarefas"], ["painel", "Dashboard · Painel"], ["indicadores", "Dashboard · Indicadores"], ["dre", "Dashboard · Resultado (DRE)"]]],
-  ["Sistema", [["backup", "Backup e dados"], ["config", "Configurações"], ["tutoriais", "Tutoriais"]]]];
+  ["Gestão", [["tarefas", "Tarefas"], ["interessados", "Interessados (todos podem anotar quem ligou ou passou)"], ["painel", "Dashboard · Painel"], ["indicadores", "Dashboard · Indicadores"], ["dre", "Dashboard · Resultado (DRE)"], ["caixa", "Caixa e lançamentos (e Despesa imob)"]]],
+  ["Pagamentos", [["alugueis", "Pgto locatário e Pgto condomínio"], ["depositos", "Pgto locador e Despesa locador"], ["atrasados", "Inadimplentes · aluguéis em atraso"], ["devedores", "Inadimplentes · devedores (ex-locatários)"]]],
+  ["Recibos e notas", [["recibos", "Recibos e relatórios"], ["notas", "Notas fiscais"]]],
+  ["Locação", [["contratos", "Formulários e Contratos"], ["imoveis", "Imóveis"], ["locadores", "Locadores"], ["caucao", "Contas caução"]]],
+  ["Vendas", [["vendas", "Pgto venda, Contratos e Imóveis (vendas)"]]],
+  ["Sistema", [["fornecedores", "Prestadores e lojas (escolher e cadastrar nos lançamentos)"], ["backup", "Backup e dados"], ["tutoriais", "Termos e tutoriais"]]]];
+// v35: perfis prontos (a pessoa fica com o papel "Somente leitura" e estas abas)
+const PERFIS = { divulgacao: { t: "Só divulgação (redes sociais)", papel: "leitura", perm: { tarefas: "editar", interessados: "editar", locadores: "ver", tutoriais: "ver", imoveis: "divulgacao", vendas: "divulgacao" } } };
 const FLAGS = [["saldo_acumulado", "Ver o saldo acumulado das contas"]];
 const PERM_PADRAO = {
   admin: { painel: "editar", indicadores: "editar", dre: "editar", alugueis: "editar", atrasados: "editar", devedores: "editar", caixa: "editar", depositos: "editar", imoveis: "editar", contratos: "editar", caucao: "editar", vendas: "editar", tarefas: "editar", locadores: "editar", fornecedores: "editar", recibos: "ver", tutoriais: "ver", backup: "editar", config: "editar", saldo_acumulado: true , notas: "editar" },
@@ -116,7 +120,9 @@ const pode = {
   // v34: "Só divulgação" (Imóveis e Imóveis à venda): vê a lista e muda só características, código do site, valor e proprietário
   soDiv: a => S.papel !== "admin" && (S.perm || {})[a] === "divulgacao",
   // página visível no menu (quem só divulga vê apenas Imóveis e Imóveis à venda)
-  verPg: p => { const k = PERM_DE(p); return pode.ver(k) || (pode.soDiv(k) && (p === "imoveis" || p === "imoveis_venda")); }
+  verPg: p => { const k = PERM_DE(p); return pode.ver(k) || (pode.soDiv(k) && (p === "imoveis" || p === "imoveis_venda")); },
+  // v35: Interessados é de todos (sem marcar nada, a pessoa vê e anota); "Sem acesso" ou "Só ver" só se escolhido
+  int: n => S.papel === "admin" || (S.papel !== "backup" && (v => v === "editar" || (n === "ver" && v === "ver"))((S.perm || {}).interessados || (S.papel === "leitura" ? "ver" : "editar")))
 };
 const PAPEIS = { admin: "Administrador", financeiro: "Financeiro", recepcao: "Recepção", leitura: "Somente leitura", backup: "Backup automático" };
 const GRUPOS = {
@@ -150,13 +156,13 @@ async function carregarBase() {
     q(sb.from("contas").select("*").order("ordem").order("nome")),
     q(sb.from("categorias").select("*").order("grupo").order("nome")),
     fetchAll("imoveis", b => b.order("endereco").order("id")),
-    q(sb.from("config").select("chave,valor").or("chave.like.grade.%,chave.eq.site_url,chave.eq.drive_url"))
+    q(sb.from("config").select("chave,valor").or("chave.like.grade.%,chave.eq.site_url,chave.eq.drive_url,chave.eq.form_cliente_url"))
   ]);
   carregarReajUlt();
   S.contas = contas; S.categorias = cats; setImoveis(imv);
   await recarregarLocadores();
   try { S.perm = await rpc("minhas_permissoes"); } catch (e) { S.perm = PERM_PADRAO[S.papel] || {}; }
-  S.gradePadrao = {}; S.siteUrl = ""; S.driveUrl = ""; padroes.forEach(r => { if (r.chave === "site_url") { S.siteUrl = r.valor || ""; return; } if (r.chave === "drive_url") { S.driveUrl = r.valor || ""; return; } try { S.gradePadrao[r.chave.slice(6)] = JSON.parse(r.valor); } catch (e) { /* ignora */ } });
+  S.gradePadrao = {}; S.siteUrl = ""; S.driveUrl = ""; padroes.forEach(r => { if (r.chave === "site_url") { S.siteUrl = r.valor || ""; return; } if (r.chave === "drive_url") { S.driveUrl = r.valor || ""; return; } if (r.chave === "form_cliente_url") { S.formUrl = r.valor || ""; return; } try { S.gradePadrao[r.chave.slice(6)] = JSON.parse(r.valor); } catch (e) { /* ignora */ } });
   sb.rpc("garantir_mapa_mes").then(() => {}, () => {}); // foto automática do mapa do mês
 }
 const soMinhasContas = l => S.papel === "recepcao" ? l.filter(s => s.tipo === "caixa") : l;
@@ -343,7 +349,7 @@ function montarApp() {
   document.title = "FICA ImobOne";
   $("#me-nome").textContent = S.membro.nome || S.membro.email;
   $("#me-papel").textContent = PAPEIS[S.papel] || S.papel;
-  $$("#nav a").forEach(a => { a.hidden = a.dataset.p === "painel" ? !DASH.some(([k]) => pode.ver(k)) : a.dataset.p === "interessados" ? !(pode.ver("imoveis") || pode.ver("vendas")) : !pode.verPg(a.dataset.p); });
+  $$("#nav a").forEach(a => { a.hidden = a.dataset.p === "painel" ? !DASH.some(([k]) => pode.ver(k)) : a.dataset.p === "interessados" ? !(pode.int("ver") || pode.ver("imoveis") || pode.ver("vendas")) : !pode.verPg(a.dataset.p); });
   $$("#nav .nav-h").forEach(h => { let n = h.nextElementSibling, vis = false; while (n && !n.classList.contains("nav-h")) { if (!n.hidden) vis = true; n = n.nextElementSibling; } h.hidden = !vis; });
   mostrar("app");
   ir();
@@ -466,7 +472,7 @@ async function contarMenu() {
     put(k, await Q[k][op](), m.ops[op], ALERTA[op]);
   }));
   // v32: Interessados mostra três números, sempre nesta ordem: locação, compra, quer vender
-  const pi = async (k, t, perm, txt, dica) => { const el = $(`.nav-c[data-c="${k}"]`); if (!el) return; if (!pode.ver(perm)) { el.textContent = ""; return; } const n = await conta(head("interessados").eq("tipo", t).eq("ativo", true)); el.textContent = n == null ? "" : String(n); el.title = `${txt} · interessados ativos: ${dica}`; };
+  const pi = async (k, t, perm, txt, dica) => { const el = $(`.nav-c[data-c="${k}"]`); if (!el) return; if (!pode.int("ver") && !pode.ver(perm)) { el.textContent = ""; return; } const n = await conta(head("interessados").eq("tipo", t).eq("ativo", true)); el.textContent = n == null ? "" : String(n); el.title = `${txt} · interessados ativos: ${dica}`; };
   await Promise.all([pi("interessados_loc", "locacao", "imoveis", "L", "locação"), pi("interessados_ven", "venda", "vendas", "C", "compra"), pi("interessados_vde", "vende", "vendas", "V", "quer vender")]);
 }
 async function render() {
@@ -529,9 +535,11 @@ ACT["mes-ant"] = () => { S.mes = addMes(S.mes, S.page === "dre" ? -12 : -1); ssS
 ACT["mes-prox"] = () => { S.mes = addMes(S.mes, S.page === "dre" ? 12 : 1); ssSet("mes", S.mes); ir(); };
 ACT.chip = el => { S.f[el.dataset.k] = el.dataset.v; if (S.redesenhar) { S.redesenhar(); requestAnimationFrame(ajustarAlturas); } else render(); };
 function tabelaPermissoes(perm, editavel) {
-  const nv = v => v === "editar" ? `<span class="tag ok">Ver e alterar</span>` : v === "ver" ? `<span class="tag info">Só ver</span>` : v === "divulgacao" ? `<span class="tag warn">Só divulgação</span>` : `<span class="tag idle">Sem acesso</span>`;
+  const nv0 = v => v === "editar" ? `<span class="tag ok">Ver e alterar</span>` : v === "ver" ? `<span class="tag info">Só ver</span>` : v === "divulgacao" ? `<span class="tag warn">Só divulgação</span>` : `<span class="tag idle">Sem acesso</span>`;
+  const intV = perm.interessados || "editar", nv = (v, k) => k === "interessados" ? nv0(intV === "nao" ? "" : intV) : nv0(v);
   return `<div class="perm">${ABAS.map(([sec, abas]) => `<div class="perm-s"><h3>${esc(sec)}</h3>${abas.map(([k, t]) => `<div class="perm-l"><span>${esc(t)}</span>${editavel
-    ? `<select data-perm="${k}">${opt("", "Sem acesso", !perm[k])}${opt("ver", "Só ver", perm[k] === "ver")}${opt("editar", "Ver e alterar", perm[k] === "editar")}${k === "imoveis" || k === "vendas" ? opt("divulgacao", "Só divulgação (características, código do site, valor, proprietário)", perm[k] === "divulgacao") : ""}</select>` : nv(perm[k])}</div>`).join("")}</div>`).join("")}
+    ? k === "interessados" ? `<select data-perm="${k}">${opt("editar", "Ver e alterar", intV === "editar")}${opt("ver", "Só ver", intV === "ver")}${opt("nao", "Sem acesso", intV === "nao")}</select>`
+    : `<select data-perm="${k}">${opt("", "Sem acesso", !perm[k])}${opt("ver", "Só ver", perm[k] === "ver")}${opt("editar", "Ver e alterar", perm[k] === "editar")}${k === "imoveis" || k === "vendas" ? opt("divulgacao", "Só divulgação", perm[k] === "divulgacao") : ""}</select>` : nv(perm[k], k)}</div>`).join("")}</div>`).join("")}
     <div class="perm-s"><h3>Valores restritos</h3>${FLAGS.map(([k, t]) => `<div class="perm-l"><span>${esc(t)}</span>${editavel ? `<input type="checkbox" data-flag="${k}" ${perm[k] ? "checked" : ""}>` : (perm[k] ? `<span class="tag ok">Sim</span>` : `<span class="tag idle">Não</span>`)}</div>`).join("")}</div></div>`;
 }
 ACT.opcoes = () => {
@@ -793,12 +801,12 @@ PAGES.painel = async pg => {
   const tarefas = [
     fin ? fetchAll("lancamentos", b => b.gte("competencia", addMes(S.mes, -11)).lte("competencia", S.mes).order("id"), "id,competencia,tipo,valor,categoria_id,afeta_caixa,pago") : Promise.resolve([]),
     fetchAll("lancamentos", b => b.gte("data", S.mes).lte("data", fim).eq("pago", true).order("id"), "id,tipo,valor,conta_id,afeta_caixa"),
-    fetchAll("cobrancas", b => b.eq("competencia", S.mes).order("id"), "id,valor,acrescimos,descontos,valor_pago,data_pagamento,vencimento,taxa_valor,repasse_data"),
+    fetchAll("cobrancas", b => b.eq("competencia", S.mes).order("id"), "id,imovel_id,valor,acrescimos,descontos,valor_pago,data_pagamento,vencimento,taxa_valor,taxa_adm_pct,repasse_data,devedor_id,carencia"),
     fetchAll("cobrancas", b => b.lt("vencimento", hoje()).order("id"), "id,imovel_id,competencia,valor,acrescimos,descontos,valor_pago,data_pagamento,vencimento,devedor_id,carencia"),
     rpc("saldos_contas", { p_ate: fim < hoje() ? fim : hoje() }),
     q(sb.from("reajustes").select("id").is("aplicado_em", null).lte("competencia", S.mes)),
     q(sb.from("config").select("chave,valor")),
-    pode.ver("devedores") ? q(sb.from("devedores").select("valor_total,valor_pago").in("situacao", ["EM ABERTO", "ACORDO"])) : Promise.resolve([]),
+    pode.ver("devedores") ? q(sb.from("devedores").select("valor_total,valor_pago,data_saida").in("situacao", ["EM ABERTO", "ACORDO"])) : Promise.resolve([]),
     rpc("resumo_mapa"), rpc("resumo_cobrancas", {}),
     pode.ver("contratos") || pode.ver("imoveis") ? termosPendentes() : Promise.resolve([]),
     pode.ver("caucao") ? q(sb.from("cauc_mov").select("id,contrato_codigo").is("data_saida", null)).catch(() => []) : Promise.resolve([])
@@ -809,6 +817,13 @@ PAGES.painel = async pg => {
   const saldos = soMinhasContas(saldosTodos);
   // v34: cada card com previsto (pagos + ainda previstos), real (pagos) e defasagem (o que falta)
   const R = resultadoDe(lancComp.filter(l => l.pago)), RP = resultadoDe(lancComp);
+  // v35: aluguel só vira lançamento quando é pago; o previsto soma os aluguéis do mês ainda não pagos (sem aluguéis gerados: o mapa dos imóveis)
+  { let ent = 0, rec = 0;
+    cobMes.filter(c => !c.data_pagamento && !c.carencia && !c.devedor_id).forEach(c => { const im = S.imovelPor[c.imovel_id] || {}, v = devido(c);
+      ent += v; rec += im.carteira === "proprio" || +c.taxa_adm_pct >= 100 ? v : im.carteira === "socio" ? 0 : r2(+c.valor * +c.taxa_adm_pct / 100); });
+    // imóveis alugados que ainda não têm o aluguel do mês gerado: pelo mapa
+    const comCob = new Set(cobMes.map(c => c.imovel_id)), e = resumoEsperado(S.imoveis.filter(i => !comCob.has(i.id))); ent += e.bruto; rec += e.total;
+    RP.entrada += ent; RP.receita += rec; RP.liquida += rec; RP.final += rec; }
   const meses12 = Array.from({ length: 12 }, (_, k) => addMes(S.mes, k - 11)), porM12 = Object.fromEntries(meses12.map(m => [m, resultadoDe(lanc12.filter(l => l.pago && l.competencia === m))]));
   const cfgMap = Object.fromEntries(cfg.map(c => [c.chave, c.valor]));
 
@@ -860,10 +875,11 @@ PAGES.painel = async pg => {
           ${linhasS.map(x => `<tr><td>${esc(x.nome)}</td><td class="num pos">${n2(x.e)}</td><td class="num neg">${n2(x.s)}</td>${vS(x.e - x.s)}${x.saldo == null ? `<td class="num">—</td>` : vS(+x.saldo)}</tr>`).join("") || `<tr><td colspan="5" class="muted">Nenhuma conta cadastrada.</td></tr>`}
         </tbody><tfoot><tr><td>Total</td><td class="num">${n2(tS.e)}</td><td class="num">${n2(tS.s)}</td>${vS(tS.e - tS.s)}${vS(tS.saldo)}</tr></tfoot></table></div>
         <div class="lst sd-conta" style="margin-top:8px">
-          <div><span>Saldo geral (todas as contas)</span><b class="num">${brl(tS.saldo)}</b></div>
-          <div><span>(−) Dinheiro dos proprietários <small class="muted">${prop < -0.004 ? "negativo: saiu para os proprietários mais do que entrou deles (repasse adiantado ou recebimento lançado fora do sistema)" : "aluguéis recebidos que ainda vão ser repassados"}</small></span><span class="num ${prop < -0.004 ? "neg" : ""}">${brl(prop)}</span></div>
-          ${socio ? `<div><span>(−) Dinheiro particular do sócio</span><span class="num">${brl(socio)}</span></div>` : ""}
-          <div class="sd-tot"><span><b>= Disponível da imobiliária</b> <small class="muted">${esc(n2(tS.saldo))} − (${esc(n2(prop))})${socio ? " − " + esc(n2(socio)) : ""}</small></span><b class="num">${brl(tS.saldo - terceiros)}</b></div>
+          <div class="sd-cab"><span><b>De quem é o saldo geral</b> <small class="muted">acumulado desde o início (não só deste mês)</small></span><b class="num">${brl(tS.saldo)}</b></div>
+          <div><span>Da imobiliária (disponível)</span><b class="num ${tS.saldo - terceiros < -0.004 ? "neg" : ""}">${brl(tS.saldo - terceiros)}</b></div>
+          <div title="Aluguéis de imóveis administrados recebidos e ainda não repassados, menos o que já foi repassado"><span>Dos proprietários (a repassar) ${prop < -0.004 ? `<small class="neg">negativo: já saiu para os proprietários mais do que entrou deles</small>` : ""}</span><span class="num ${prop < -0.004 ? "neg" : ""}">${brl(prop)}</span></div>
+          ${socio ? `<div title="Aluguéis dos imóveis particulares do sócio (carteira Particular do sócio) recebidos e ainda não passados a ele"><span>Do sócio Cilas (particular)</span><span class="num">${brl(socio)}</span></div>` : ""}
+          <div class="sd-tot"><small class="muted">imobiliária ${esc(n2(tS.saldo - terceiros))} + proprietários ${esc(n2(prop))}${socio ? " + sócio " + esc(n2(socio)) : ""} = saldo geral ${esc(n2(tS.saldo))}</small></div>
         </div>
         ${fin ? `<h3 class="mini-h">Receita bruta × despesas (12 meses)</h3>${grafico(meses12, porM12, { W: 600, H: 170 })}` : ""}
       </div>
@@ -886,8 +902,11 @@ function inadCardHTML(vencAll, devs, per) {
   const totVenc = soma(venc, devido);
   const emDia = venc.filter(c => c.data_pagamento && c.data_pagamento <= c.vencimento), comAtraso = venc.filter(c => c.data_pagamento && c.data_pagamento > c.vencimento);
   const abertos = venc.filter(c => !c.data_pagamento && !c.devedor_id), emDev = venc.filter(c => !c.data_pagamento && c.devedor_id);
-  const vAberto = soma(abertos, devido), vDev = per === "tudo" ? devs.reduce((a, d) => a + +d.valor_total - +d.valor_pago, 0) : soma(emDev, devido);
-  const vAtrasou = soma(comAtraso, c => +c.valor_pago) + vAberto + soma(emDev, devido);
+  // v35: devedores entram no período pela data em que o locatário saiu (os importados da planilha não têm aluguéis ligados)
+  const noD = d => per === "tudo" ? true : !d.data_saida ? false : per === "mes" ? d.data_saida.slice(0, 7) === S.mes.slice(0, 7) : per === "90" ? d.data_saida >= d90 : d.data_saida.slice(0, 4) === per;
+  const devsP = devs.filter(noD), semSaida = devs.filter(d => !d.data_saida).length;
+  const vAberto = soma(abertos, devido), vDev = devsP.reduce((a, d) => a + +d.valor_total - +d.valor_pago, 0);
+  const vAtrasou = soma(comAtraso, c => +c.valor_pago) + vAberto + vDev;
   const ini = vencAll.length ? vencAll.map(c => c.competencia).sort()[0] : null;
   const porMes = {}; venc.forEach(c => { if (!(c.data_pagamento && c.data_pagamento <= c.vencimento)) porMes[c.competencia] = (porMes[c.competencia] || 0) + (c.data_pagamento ? +c.valor_pago : devido(c)); });
   const ms = Object.keys(porMes).sort().slice(-12);
@@ -900,7 +919,7 @@ function inadCardHTML(vencAll, devs, per) {
       <div><span>Pagos em dia (${emDia.length})</span><b class="num pos">${brl(soma(emDia, c => +c.valor_pago))}</b></div>
       <div><span>Pagos com atraso (${comAtraso.length})</span><b class="num">${brl(soma(comAtraso, c => +c.valor_pago))}</b></div>
       <div><span>Em atraso hoje (${abertos.length})</span><b class="num neg">${brl(vAberto)}</b></div>
-      <div><span title="${per === "tudo" ? "Saldo que ex-locatários ainda devem (aba Devedores)" : "Aluguéis do período que foram para Devedores"}">Com devedores${per === "tudo" ? " (saldo)" : ` (${emDev.length})`}</span><b class="num neg">${brl(vDev)}</b></div>
+      <div><span title="Saldo que ex-locatários ainda devem (aba Devedores)${per === "tudo" ? "" : ", dos que saíram no período" + (semSaida ? ` (${semSaida} sem data de saída só aparecem em Desde o início)` : "")}">Com devedores (${devsP.length}${per === "tudo" ? "" : " saíram no período"})</span><b class="num neg">${brl(vDev)}</b></div>
       <div><span><b>Atrasou alguma vez</b> <small class="muted">(pago com atraso + em atraso + devedores)</small></span><b class="num">${brl(vAtrasou)} · ${pct(vAtrasou, totVenc)}</b></div>
       <div><span><b>Inadimplência hoje</b> <small class="muted">(em atraso + devedores)</small></span><b class="num neg">${brl(vAberto + vDev)} · ${pct(vAberto + vDev, totVenc)}</b></div>
     </div>
@@ -2061,10 +2080,24 @@ PAGES.dre = async pg => {
     const xs = ls.filter(l => ln.filtro(l) && (!m || l.competencia === m)).sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
     const sv = l => (l.tipo === "entrada" ? 1 : -1) * ln.sinal * +l.valor, tot = xs.reduce((a, l) => a + sv(l), 0);
     modal({ titulo: `${ln.rotulo.replace(/^[·=(−)\s]+/, "")} · ${m ? mesTxt(m) : "ano " + ano}`, semOk: true, largo: true,
-      corpo: `<p class="hint">${xs.length} lançamento(s)${prev ? " (incluindo previstos)" : ""}. Para corrigir a categoria de algum, abra o lançamento em Caixa e lançamentos.</p>
-        <div class="tw" style="max-height:60vh"><table class="compacta" style="width:100%"><thead><tr><th>Data</th><th>Mês ref.</th><th>Descrição</th><th>Categoria</th><th>Conta</th><th class="num">Valor</th></tr></thead><tbody>
-        ${xs.map(l => `<tr${l.pago ? "" : ' class="muted" title="previsto (ainda não pago)"'}><td>${dt(l.data)}</td><td>${esc(mesCurto(l.competencia))}</td><td class="trunc" style="max-width:320px" title="${esc(l.descricao || "")}">${esc(l.descricao || "")}</td><td>${esc(nm(l))}</td><td>${esc((contaPor(l.conta_id) || {}).nome || "")}</td><td class="num ${sv(l) < 0 ? "neg" : ""}">${n2(sv(l))}</td></tr>`).join("")}
-        </tbody><tfoot><tr><td colspan="5"><b>Total</b></td><td class="num"><b>${n2(tot)}</b></td></tr></tfoot></table></div>` });
+      corpo: `<p class="hint">${xs.length} lançamento(s)${prev ? " (incluindo previstos)" : ""}.${pode.editar() ? " Categoria errada? Marque os lançamentos e escolha a categoria certa embaixo." : ""}</p>
+        <div class="tw" style="max-height:55vh"><table class="compacta" style="width:100%"><thead><tr>${pode.editar() ? `<th><input type="checkbox" data-mv-todos aria-label="Marcar todos"></th>` : ""}<th>Data</th><th>Mês ref.</th><th>Descrição</th><th>Categoria</th><th>Conta</th><th class="num">Valor</th></tr></thead><tbody>
+        ${xs.map(l => `<tr${l.pago ? "" : ' class="muted" title="previsto (ainda não pago)"'}>${pode.editar() ? `<td><input type="checkbox" data-mv="${l.id}" data-tp="${l.tipo}"></td>` : ""}<td>${dt(l.data)}</td><td>${esc(mesCurto(l.competencia))}</td><td class="trunc" style="max-width:320px" title="${esc(l.descricao || "")}">${esc(l.descricao || "")}</td><td>${esc(nm(l))}</td><td>${esc((contaPor(l.conta_id) || {}).nome || "")}</td><td class="num ${sv(l) < 0 ? "neg" : ""}">${n2(sv(l))}</td></tr>`).join("")}
+        </tbody><tfoot><tr>${pode.editar() ? "<td></td>" : ""}<td colspan="5"><b>Total</b></td><td class="num"><b>${n2(tot)}</b></td></tr></tfoot></table></div>
+        ${pode.editar() ? `<div class="row" style="margin-top:10px;align-items:flex-end;gap:8px"><label class="fl"><span>Mover os marcados para a categoria</span><select data-mv-cat><option value="">— escolha —</option>${["entrada", "saida"].map(tp => GRUPOS_TIPO[tp].map(g => { const cs = S.categorias.filter(c => c.grupo === g && c.ativa).sort((x, y) => COLL.compare(x.nome, y.nome)); return cs.length ? `<optgroup label="${tp === "entrada" ? "Entrada" : "Saída"} · ${esc(GRUPOS[g])}">${cs.map(c => `<option value="${c.id}" data-tp="${tp}">${esc(c.nome)}</option>`).join("")}</optgroup>` : ""; }).join("")).join("")}</select></label><button type="button" class="btn pri" data-mv-ok disabled>Mover</button></div>` : ""}`,
+      aoAbrir: (f, d) => {
+        const bx = () => $$("[data-mv]:checked", d), ok = $("[data-mv-ok]", d), sel = $("[data-mv-cat]", d); if (!ok) return;
+        const upd = () => { ok.disabled = !bx().length || !sel.value; ok.textContent = bx().length ? `Mover ${bx().length}` : "Mover"; };
+        $("[data-mv-todos]", d).addEventListener("change", e => { $$("[data-mv]", d).forEach(x => (x.checked = e.target.checked)); upd(); });
+        d.addEventListener("change", e => { if (e.target.matches("[data-mv],[data-mv-cat]")) upd(); });
+        ok.addEventListener("click", async () => {
+          const o = sel.selectedOptions[0], tp = o && o.dataset.tp, ids = bx().filter(x => x.dataset.tp === tp).map(x => x.dataset.mv), outros = bx().length - ids.length;
+          if (!ids.length) return toast(`A categoria escolhida é de ${tp === "entrada" ? "entrada" : "saída"} e os marcados são de ${tp === "entrada" ? "saída" : "entrada"}.`, true);
+          ok.disabled = true;
+          try { const n = await rpc("lanc_mudar_categoria", { p_ids: ids, p_cat: sel.value }); toast(`${n} lançamento(s) movido(s) para "${o.textContent}".${outros ? ` ${outros} de outro tipo ficaram como estavam.` : ""}${ids.length - n > 0 ? ` ${ids.length - n} automático(s) do aluguel (recebimento, taxa, repasse) ou de mês fechado não mudam.` : ""}`, ids.length - n > 0); d.close(); render(); }
+          catch (e) { falha(e); ok.disabled = false; }
+        });
+      } });
   });
   ligarGrafico(pg);
 };
@@ -3992,7 +4025,8 @@ function eixoPasso(max) { const raw = max / 4 || 1, p = Math.pow(10, Math.floor(
 // barras verticais; série única com destaque (x.atual) ou duas séries (x.v2)
 function barrasV(itens, opts) {
   const duas = itens.some(x => x.v2 != null);
-  const W = opts.W || 820, H = opts.H || 250, L = opts.esq || 56, B = 28, T = 20, R = 8;
+  const nl = Math.max(1, ...itens.map(x => String(x.l).split("\n").length)), T0 = opts.rot2 ? 30 : 20;
+  const W = opts.W || 820, H = opts.H || 250, L = (opts.esq || 56) + (opts.eixoTit ? 14 : 0), B = 18 + nl * 11, T = T0, R = 8;
   const max = Math.max(1, ...itens.map(x => Math.max(x.v, x.v2 || 0)));
   const passo = eixoPasso(max), topo = Math.ceil(max / passo) * passo;
   const y = v => T + (1 - v / topo) * (H - T - B);
@@ -4004,10 +4038,14 @@ function barrasV(itens, opts) {
     const cx = L + i * cw;
     if (x.atual) g += `<rect class="band" x="${cx + 1}" y="${T - 14}" width="${cw - 2}" height="${H - T - B + 14}" rx="4"/>`;
     if (duas) { const x0 = cx + (cw - 2 * bw - 3) / 2; g += barra(x0, x.v, "b1") + barra(x0 + bw + 3, x.v2, "b2"); }
-    else { const x0 = cx + (cw - bw) / 2; g += barra(x0, x.v, x.atual ? "b2" : "b1"); if (opts.rotulos) g += `<text class="ax${x.atual ? " fw" : ""}" x="${x0 + bw / 2}" y="${y(x.v) - 5}" text-anchor="middle">${opts.rotulos(x.v)}</text>`; }
-    g += `<text class="ax${x.atual ? " fw" : ""}" x="${cx + cw / 2}" y="${H - 9}" text-anchor="middle">${esc(x.l)}</text>`;
+    else { const x0 = cx + (cw - bw) / 2; g += barra(x0, x.v, x.atual ? "b2" : "b1");
+      if (opts.rotulos) g += `<text class="ax fw${x.atual ? " fw" : ""}" x="${x0 + bw / 2}" y="${y(x.v) - (opts.rot2 ? 15 : 5)}" text-anchor="middle">${opts.rotulos(x.v)}</text>`;
+      if (opts.rot2) g += `<text class="ax" x="${x0 + bw / 2}" y="${y(x.v) - 4}" text-anchor="middle" style="font-size:10.5px">${esc(opts.rot2(x))}</text>`; }
+    const ls = String(x.l).split("\n");
+    g += `<text class="ax${x.atual ? " fw" : ""}" x="${cx + cw / 2}" y="${H - B + 13}" text-anchor="middle">${ls.map((t, k) => `<tspan x="${cx + cw / 2}" dy="${k ? 11 : 0}">${esc(t)}</tspan>`).join("")}</text>`;
     g += `<rect class="hit" x="${cx}" y="${T}" width="${cw}" height="${H - T - B}" data-tip="${esc(x.tip || x.l)}"/>`;
   });
+  if (opts.eixoTit) g += `<text class="ax" transform="translate(10 ${T + (H - T - B) / 2}) rotate(-90)" text-anchor="middle">${esc(opts.eixoTit)}</text>`;
   return `${opts.legenda ? `<div class="legend">${opts.legenda}</div>` : ""}<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.rotulo || "")}">${g}<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)"/></svg><div class="tip" hidden></div></div>`;
 }
 // pizza (rosca)
@@ -4035,7 +4073,7 @@ PAGES.indicadores = async pg => {
     rpc("resumo_mapa"),
     rpc("resumo_cobrancas", {}),
     passado ? fetchAll("mapa_mensal", b => b.eq("competencia", S.mes).order("imovel_id")) : Promise.resolve(null),
-    sb.from("contratos").select("codigo", { count: "exact", head: true }).eq("situacao", "ATIVO")
+    fetchAll("contratos", b => b.eq("situacao", "ATIVO").order("codigo"), "codigo,imovel_id")
   ]);
   const linhas = passado ? (hist || []).map(h => Object.assign({}, S.imovelPor[h.imovel_id] || {}, { status: h.status, valor: h.valor, locador: h.locador, taxa_adm: h.taxa_adm, carteira: h.carteira || (S.imovelPor[h.imovel_id] || {}).carteira || "administrado", data_entrada: (S.imovelPor[h.imovel_id] || {}).data_entrada }))
     : S.imoveis;
@@ -4060,15 +4098,17 @@ PAGES.indicadores = async pg => {
   const st = { ALG: 0, LVR: 0, OCP: 0, INTV: 0 }; linhas.forEach(i => st[i.status] = (st[i.status] || 0) + 1);
   // anos
   const anoSel = +S.mes.slice(0, 4), anos = {};
-  alg.forEach(i => { const a = i.data_entrada ? +i.data_entrada.slice(0, 4) : null; const k = a == null ? "s/ data" : a <= 2015 ? "até 2015" : String(a); anos[k] = (anos[k] || 0) + 1; });
-  const anosOrd = Object.keys(anos).sort((a, b) => (a === "s/ data") - (b === "s/ data") || (a === "até 2015" ? -1 : b === "até 2015" ? 1 : +a - +b));
+  // v35: sempre 12 colunas: "até (ano − 11)" e os 11 anos seguintes (em 2027 a primeira vira "até 2016"); sem data só vira aviso
+  const anoCorte = anoSel - 11, kAte = "até " + anoCorte; let semData = 0;
+  alg.forEach(i => { const a = i.data_entrada ? +i.data_entrada.slice(0, 4) : null; if (a == null) { semData++; return; } const k = a <= anoCorte ? kAte : a > anoSel ? String(anoSel) : String(a); anos[k] = (anos[k] || 0) + 1; });
+  const anosOrd = [kAte].concat(Array.from({ length: 11 }, (_, k) => String(anoCorte + 1 + k)));
   // tipos
   const tipos = {};
   linhas.forEach(i => { const t = tipos[i.tipo || "—"] = tipos[i.tipo || "—"] || { ALG: 0, LVR: 0, OCP: 0, INTV: 0, valor: 0 }; t[i.status]++; if (i.status === "ALG") t.valor += +i.valor || 0; });
   const tiposOrd = Object.entries(tipos).sort((a, b) => b[1].ALG - a[1].ALG);
   const maxAt = Math.max(1, ...tiposOrd.map(([, x]) => x.ALG + x.LVR));
   // faixas
-  const faixas = [["até R$ 1.000", 0, 1000], ["R$ 1.000,01 – 1.500", 1000, 1500], ["R$ 1.500,01 – 2.000", 1500, 2000], ["R$ 2.000,01 – 3.500", 2000, 3500], ["R$ 3.500,01 – 5.000", 3500, 5000], ["R$ 5.000,01 – 10.000", 5000, 10000], ["mais de R$ 10.000", 10000, Infinity]]
+  const faixas = [["até R$ 1.000,00", 0, 1000], ["R$ 1.000,01 a R$ 1.500,00", 1000, 1500], ["R$ 1.500,01 a R$ 2.000,00", 1500, 2000], ["R$ 2.000,01 a R$ 3.500,00", 2000, 3500], ["R$ 3.500,01 a R$ 5.000,00", 3500, 5000], ["R$ 5.000,01 a R$ 10.000,00", 5000, 10000], ["mais de R$ 10.000,00", 10000, Infinity]]
     .map(([l, a, b]) => { const xs = alg.filter(i => (+i.valor > a || a === 0) && +i.valor <= b); return { l, q: xs.length, v: xs.reduce((s, i) => s + +i.valor, 0) }; });
   // evolução esperado × real
   const meses = Array.from(new Set(evol.map(e => e.competencia).concat(cobsAll.map(c => c.competencia)))).sort().filter(m => m <= addMes(atual, 0));
@@ -4080,7 +4120,8 @@ PAGES.indicadores = async pg => {
   // cards do mês
   const esp = resumoEsperado(linhas), real = resumoReal(cobsAll.filter(c => c.competencia === S.mes));
   const noSite = linhas.filter(i => /^\d+$/.test(String(i.codigo_site || "").trim()) && +i.codigo_site > 0).length;
-  const ativos = ctts.count || 0;
+  // v35: rastreável = imóvel alugado que tem um contrato ATIVO ligado a ele na aba Contratos
+  const imvAtivo = new Set(ctts.map(c => c.imovel_id).filter(Boolean)), rastr = alg.filter(i => imvAtivo.has(i.id)).length, ativos = ctts.length;
   const locUnicos = new Set(alg.map(i => i.locador)).size;
   // como no Excel: cada grupo conta como 1 locador
   const nPrincipais = new Set(alg.filter(i => cat(i) === "Principais locadores").map(i => grupoDe(i).nome)).size;
@@ -4090,7 +4131,7 @@ PAGES.indicadores = async pg => {
 
   // v33: receita do mês numa tabela só (esperado × real)
   const linR = (l, k, cls, sub) => { const e = esp[k], rr = real.tem ? real[k] : null; return `<tr class="${cls || ""}"><td>${l}${sub ? ` <small class="muted">${sub}</small>` : ""}</td><td class="num">${n2(e)}</td><td class="num pos">${rr == null ? "—" : n2(rr)}</td><td class="num neg" title="${rr == null || !e ? "" : Math.round(rr / e * 100) + "% do esperado já entrou"}">${rr == null ? "—" : n2(e - rr)}</td></tr>`; };
-  const fxCurta = ["até 1", "1–1,5", "1,5–2", "2–3,5", "3,5–5", "5–10", "+10"];
+  const fxRot = ["até\nR$ 1.000,00", "R$ 1.000,01\na 1.500,00", "R$ 1.500,01\na 2.000,00", "R$ 2.000,01\na 3.500,00", "R$ 3.500,01\na 5.000,00", "R$ 5.000,01\na 10.000,00", "mais de\nR$ 10.000,00"];
   // v34: tudo numa tela — resumo da carteira em tabela (antes eram cards), gráficos menores, 2 linhas de quadros
   const G3 = { W: 420, H: 175, esq: 30 };
   const rz = (l, v, sub, dica) => `<tr${dica ? ` title="${esc(dica)}"` : ""}><td>${l}</td><td class="num"><b>${v}</b></td><td class="muted">${sub || ""}</td></tr>`;
@@ -4104,7 +4145,7 @@ PAGES.indicadores = async pg => {
             ${rz('<i class="dot" style="background:var(--warn)"></i>Ocupados', st.OCP, "fora da locação")}${rz('<i class="dot" style="background:var(--bad)"></i>Inativos', st.INTV, "")}
             ${rz("Ocupação", pct(st.ALG, st.ALG + st.LVR), "alugados ÷ ativos")}
             ${rz("Aluguel médio", brl(alg.length ? totBruto / alg.length : 0), `total ${brl(totBruto)}`)}
-            ${rz("Contratos rastreáveis", pct(ativos, alg.length), `${ativos} de ${alg.length}`, "Contratos ATIVOS na aba Contratos ÷ imóveis alugados")}
+            ${rz("Contratos rastreáveis", pct(rastr, alg.length), `${rastr} de ${alg.length} alugados`, `Imóveis alugados que têm um contrato ATIVO ligado a eles na aba Contratos (${rastr}) ÷ imóveis alugados no mapa (${alg.length}).${ativos !== rastr ? ` Há ${ativos} contratos ATIVOS no total: ${ativos - rastr} sem imóvel ou ligados a imóvel que não está alugado.` : ""}`)}
             ${rz("Cadastrados no site", noSite, "")}
             ${rz("Locadores (alugados)", locContados, `${locUnicos} nomes`, "Cada grupo (FB, Imobiliária, Cilas e cada principal locador) conta como 1")}
           </tbody></table>
@@ -4133,9 +4174,13 @@ PAGES.indicadores = async pg => {
           ${tiposOrd.map(([t, x]) => `<tr><td>${esc(t)}</td><td class="num">${x.ALG}</td><td class="num">${x.LVR}</td><td class="num">${pct(x.ALG, x.ALG + x.LVR)}</td><td class="num">${n2(x.valor)}</td></tr>`).join("")}</tbody></table>
         </div></div>
       <div class="card ig-e"><div class="card-h"><h2>Locações ativas por ano de entrada</h2><span class="hint">destaque: ${anoSel}</span></div>
-        ${barrasV(anosOrd.map(a => ({ l: a, v: anos[a], atual: a === String(anoSel), tip: `<b>${a}</b><br>${anos[a]} locações · ${pct(anos[a], alg.length)}` })), Object.assign({ rotulos: v => String(v), rotulo: "Locações por ano" }, G3))}</div>
-      <div class="card ig-f"><div class="card-h"><h2>Faixas de aluguel</h2><span class="hint">em mil R$ · passe o mouse</span></div>
-        ${barrasV(faixas.map((x, i) => ({ l: fxCurta[i], v: x.q, tip: `<b>${esc(x.l)}</b><br>${x.q} imóveis · ${pct(x.q, alg.length)}<br>${brl(x.v)} · ${pct(x.v, totBruto)} do total` })), Object.assign({ rotulos: v => String(v), rotulo: "Faixas de valor" }, G3, { W: 380 }))}</div>
+        ${barrasV(anosOrd.map(a => ({ l: a.replace(/^até /, "até\n"), v: anos[a] || 0, atual: a === String(anoSel), tip: `<b>${a}</b><br>${anos[a] || 0} locações · ${pct(anos[a] || 0, alg.length)}` })), Object.assign({ rotulos: v => String(v), rotulo: "Locações por ano", eixoTit: "nº de locações" }, G3))}
+        ${semData ? `<p class="hint" style="color:var(--warn-ink,#8a5a00)">⚠ ${semData} imóvel(is) alugado(s) sem data de entrada (não entram no gráfico): preencha no cadastro do imóvel.</p>` : ""}</div>
+      <div class="card ig-f"><div class="card-h"><h2>Faixas de aluguel</h2><span class="hint">${alg.length} imóveis alugados</span></div>
+        ${barrasV(faixas.map((x, i) => ({ l: fxRot[i], v: x.q, pc: pct(x.q, alg.length), tip: `<b>${esc(x.l)}</b><br>${x.q} imóveis · ${pct(x.q, alg.length)}<br>${brl(x.v)} · ${pct(x.v, totBruto)} do total` })), Object.assign({ rotulos: v => String(v), rot2: x => x.pc, rotulo: "Faixas de valor", eixoTit: "nº de imóveis" }, G3, { W: 560, H: 215 }))}
+        <table class="compacta ind-t"><thead><tr><th>Faixa de aluguel</th><th class="num">Imóveis</th><th class="num">%</th><th class="num">Soma dos aluguéis</th><th class="num">%</th></tr></thead><tbody>
+          ${faixas.map(x => `<tr><td>${esc(x.l)}</td><td class="num">${x.q}</td><td class="num">${pct(x.q, alg.length)}</td><td class="num">${n2(x.v)}</td><td class="num">${pct(x.v, totBruto)}</td></tr>`).join("")}
+          <tr class="tot"><td><b>Total</b></td><td class="num">${alg.length}</td><td></td><td class="num"><b>${n2(totBruto)}</b></td><td></td></tr></tbody></table></div>
   </div>`;
   ligarGrafico(pg);
 };
@@ -5206,7 +5251,7 @@ const abrirNovoCtt = () => modal({ titulo: "Novo contrato", xl: true, corpo: for
 ACT["ctt-ed"] = async el => {
   const c = CTT.find(x => x.codigo === el.dataset.id); if (!c) return;
   try { await carregarCauc(); } catch (e) { console.warn(e); }
-  const termos = (pode.editar() ? `<button type="button" class="btn" data-termo="gerador" title="Abre o gerador com os dados deste contrato">📄 Gerar contrato (Word)</button>` : "") +
+  const termos = (pode.editar() ? `<button type="button" class="btn" data-ger-auto="word" title="Grava a ficha e gera o contrato em Word (com o Excel e o .json), sem abrir o gerador">📄 Gerar contrato (Word)</button><button type="button" class="btn" data-termo="gerador" title="Abre a página do gerador com os dados deste contrato">✏️ Abrir no gerador</button>` : "") +
     (!ehRascunho(c.codigo) && c.situacao !== "RASCUNHO" ? `<button type="button" class="btn" data-ger-auto="excel" title="Baixa a linha do contrato no Excel (mesmo formato do gerador) para a planilha de controle">⬇ Excel</button><button type="button" class="btn" data-ger-auto="json" title="Baixa o rascunho .json (abre de novo no gerador)">⬇ .json</button>` : "") +
     (c.situacao !== "CANCELADO" ? `<button type="button" class="btn" data-termos-ctt>🔑 Termos ▾</button>` : "");
   modal({ titulo: "Contrato " + c.codigo + (c.locatario ? " · " + c.locatario : ""), xl: true, corpo: formContrato(c), semOk: !pode.editar(),
@@ -5222,7 +5267,7 @@ ACT["ctt-ed"] = async el => {
         catch (e) { falha(e); setTimeout(() => ACT["ctt-ed"]({ dataset: { id: c.codigo } }), 300); }
       }));
       $$("[data-termo]", d).forEach(b => b.addEventListener("click", () => { d.close(); abrirTermo(b.dataset.termo, c.codigo); }));
-      $$("[data-ger-auto]", d).forEach(b => b.addEventListener("click", () => { d.close(); setTimeout(() => abrirTermo("gerador", c.codigo, "", { auto: b.dataset.gerAuto }), 30); }));
+      $$("[data-ger-auto]", d).forEach(b => b.addEventListener("click", () => gerarDaFicha(b, f, d, c, b.dataset.gerAuto)));
       const tm = $("[data-termos-ctt]", d); if (tm) tm.addEventListener("click", () => menuTermos(tm, "Termos deste contrato", TERMOS_CTT.map(x => ({ ic: x.ic, t: x.t, d: x.d, fn: () => { d.close(); abrirTermo(x.k, c.codigo); } }))));
       const b = $("[data-del]", d); if (b) b.addEventListener("click", async () => { d.close(); if (!(await confirmar("Excluir contrato", `Excluir o contrato ${esc(c.codigo)}? Prefira mudar a situação para Cancelado.`, "Excluir"))) return; try { await q(sb.from("contratos").delete().eq("codigo", c.codigo)); toast("Excluído."); render(); } catch (e) { falha(e); } });
     }
@@ -5339,7 +5384,7 @@ async function abrirTermo(tipo, codigo, novoCodigo, opts) {
     };
     window.addEventListener("message", ouvir);
     d.addEventListener("close", () => { d.classList.remove("termo-dlg", "ger"); window.removeEventListener("message", ouvir); if (d.dataset.mudou) { delete d.dataset.mudou; if (["contratos", "painel", "imoveis", "caucao"].includes(S.page)) render(); } }, { once: true });
-    fr.src = "termos/abrir.html?v=34";
+    fr.src = "termos/abrir.html?v=35";
   } catch (e) { falha(e); }
 }
 // v34: os arquivos do gerador (Word, Excel e rascunho .json) são baixados pelo sistema, um atrás do outro
@@ -5350,6 +5395,46 @@ function baixarDoGerador(nome, buf, mime) {
     a.href = url; a.download = nome || "arquivo"; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => { URL.revokeObjectURL(url); ok(); }, 700);
   }));
+}
+// v35: o "motor" do gerador roda escondido (sem abrir a página do gerador): Word, Excel e .json saem direto da ficha do contrato
+async function motorGerador(codigo, modo) {
+  const resp = await fetch(TERMOS.gerador[1], { cache: "no-cache" }); if (!resp.ok) throw new Error("Arquivo não encontrado no site: " + TERMOS.gerador[1]);
+  const html = await resp.text(), xlsx = await cadastroXLSX(), arquivos = {};
+  for (const n of ["contrato_padrao.docx", "contrato_sem_garantia.docx"]) { const m = await fetch("termos/" + n, { cache: "no-cache" }).catch(() => null); if (m && m.ok) arquivos[n] = await m.arrayBuffer(); else if (modo === "word") throw new Error(`O modelo "${n}" não está na pasta termos do site.`); }
+  const fr = document.createElement("iframe"); fr.setAttribute("sandbox", "allow-scripts allow-modals"); fr.setAttribute("aria-hidden", "true");
+  fr.style.cssText = "position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0;opacity:0;pointer-events:none";
+  document.body.appendChild(fr);
+  return new Promise((res, rej) => {
+    const fim = () => { clearTimeout(t); window.removeEventListener("message", ouvir); setTimeout(() => fr.remove(), 100); };
+    const t = setTimeout(() => { fim(); rej(new Error("O gerador não respondeu. Confira se o site está com os arquivos da v35 (pasta termos) e aperte Ctrl+F5.")); }, 90000);
+    const ouvir = ev => { if (ev.source !== fr.contentWindow || !ev.data) return; const m = ev.data;
+      if (m.tipo === "termo-pronto" && !(m.versao >= 35)) { fim(); rej(new Error("O arquivo termos/abrir.js do site está desatualizado. Troque-o pelo da v35 e aperte Ctrl+F5.")); return; }
+      if (m.tipo === "termo-pronto") fr.contentWindow.postMessage({ tipo: "termo", html, xlsx, arquivos, codigo, novoCodigo: codigo, form: null, rascunho: "", auto: modo }, "*");
+      if (m.tipo === "baixar" && m.buf) baixarDoGerador(m.nome, m.buf, m.tipoMime);
+      if (m.tipo === "gerador-auto-ok") FILA_BX.then(() => { fim(); res(m); }); };
+    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=35";
+  });
+}
+// botões da ficha do contrato: grava a ficha e gera (Word = Word + Excel + .json; ou só o Excel / só o .json)
+async function gerarDaFicha(b, f, d, c, modo) {
+  if (b.disabled) return; const t0 = b.innerHTML; b.disabled = true; b.innerHTML = "⏳ Gerando…";
+  try {
+    if (pode.editar() && modo === "word") { try { await salvarContrato(f, d, c); } catch (e) { return toast("Antes, corrija a ficha: " + erroMsg(e), true); } }
+    const r = await motorGerador(c.codigo, modo);
+    if (r.erro) return toast("Não consegui gerar: " + r.erro, true);
+    if (!r.achou) return toast("Contrato não encontrado no cadastro do gerador.", true);
+    if (r.pend && r.pend.length) {
+      const ab = l => /^Observa/.test(l) ? "st" : /^Fiador/.test(l) ? "fdr" : /^Locat/.test(l) ? "lct" : /^Locador/.test(l) ? "lcd" : /^Testemunha/i.test(l) ? "out" : /Garantia|Cau[çc][ãa]o|Seguro|T[íi]tulo/i.test(l) ? "gar" : /Im[óo]vel|Matr[íi]cula|Inscri|CPFL|SABESP|IPTU/i.test(l) ? "imv" : "ctt";
+      r.pend = r.pend.map(l => l.replace(/clique em "Gerar Observações" antes de continuar/, "texto das observações do contrato"));
+      const grupos = {}; r.pend.forEach(l => (grupos[ab(l)] = grupos[ab(l)] || []).push(l));
+      const nomeAba = k => (SECS.find(x => x[0] === k) || [k, k])[1];
+      const p = pop(b, `<b>Faltam ${r.pend.length} campo(s) para gerar o contrato</b><div class="hint" style="margin:4px 0 6px">Preencha na ficha, clique em Salvar e gere de novo.</div><div style="max-height:50vh;overflow:auto">` +
+        Object.entries(grupos).map(([g, ls]) => `<div style="margin-top:6px"><button type="button" class="chip on" data-ir-ger="${g}">${esc(nomeAba(g))} ›</button><ul style="margin:4px 0 0 18px;padding:0">${ls.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>`).join("") + "</div>", 420);
+      $$("[data-ir-ger]", p).forEach(x => x.addEventListener("click", () => { const a = $(`.ficha-abas [data-aba="${x.dataset.irGer}"]`, d); if (a) a.click(); fecharPop(); }));
+      return;
+    }
+    toast(modo === "word" ? "Contrato gerado: Word, Excel e .json baixados. ✔" : "Arquivo baixado. ✔");
+  } catch (e) { falha(e); } finally { b.disabled = false; b.innerHTML = t0; }
 }
 const fichaDaLinha = linha => { const novos = {}; CP.forEach((cp, i) => { if (i && linha && i < linha.length) { const v = String(linha[i] == null ? "" : linha[i]).trim(); novos[cp.k] = v === "---" ? "" : v; } }); return novos; };
 // "Salvar no sistema" do gerador: a linha que ia para o Excel vira a ficha do contrato
@@ -5653,7 +5738,10 @@ function desenharConfig(pg) {
       <p>Quem faz a ponte é um pequeno programa do Google (Apps Script) na conta da imobiliária. O passo a passo está no pacote, pasta <b>7-formulario-cliente</b>. Na hora de configurar ele vai pedir estes dois dados:</p>
       ${btnCopiar("Endereço do sistema (SUPABASE_URL)", CFG.SUPABASE_URL || "")}${btnCopiar("Código secreto do formulário (CADASTRO_TOKEN)", tk)}
       <p class="hint">O código secreto só fica aqui e no programa do Google: <b>nunca</b> coloque no formulário nem no GitHub. Se ele vazar, clique em “Gerar outro código” e atualize no programa do Google.</p>
-      <div class="filters"><button class="btn danger" data-cad-novotk>Gerar outro código</button></div></div>
+      <div class="filters"><button class="btn danger" data-cad-novotk>Gerar outro código</button></div>
+      <label class="fl" style="margin-top:12px"><span>Link do formulário do cliente (o mesmo que vocês mandam pelo WhatsApp)</span><input data-form-url value="${esc(S.formUrl || "")}" placeholder="https://…/formulario/"></label>
+      <div class="filters"><button class="btn pri" data-form-salvar>Salvar o link</button></div>
+      <p class="hint">Usado no botão “📨 Pedir só os dados” do cadastro que chegou sem os dados (o cliente parou no meio do envio): o link abre o formulário sem a parte dos documentos.</p></div>
     <div class="card"><h2>Google Drive: comprovantes e termos</h2>
       <p>Com o mesmo programa do Google (versão nova do <b>Codigo.gs</b>, pasta 7 do pacote), o sistema guarda no Drive da imobiliária os <b>comprovantes</b> de pagamento (despesas, condomínios, repasses, custas) e os <b>termos</b> gerados (direto na pasta do contrato). Só funciona para quem está logado no sistema.</p>
       <label class="fl"><span>Endereço do programa do Google (URL do app da Web, termina em /exec)</span><input data-drive-url value="${esc(S.driveUrl || "")}" placeholder="https://script.google.com/macros/s/…/exec"></label>
@@ -5675,6 +5763,9 @@ function desenharConfig(pg) {
   if (aba === "prestadores") desenharForn($("#cfg-forn", pg));
   if (aba === "condominios") ligarCondCfg(pg);
   $$("[data-copiar]", pg).forEach(b => b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(b.dataset.copiar); const t = b.textContent; b.textContent = "✔ Copiado"; setTimeout(() => (b.textContent = t), 1200); } catch (e) { toast("Não consegui copiar: selecione e use Ctrl+C.", true); } }));
+  const fsv = $("[data-form-salvar]", pg); if (fsv) fsv.addEventListener("click", async () => { const v = $("[data-form-url]", pg).value.trim();
+    if (v && !/^https:\/\//.test(v)) return toast("O link precisa começar com https://", true);
+    try { await q(sb.from("config").upsert({ chave: "form_cliente_url", valor: v })); S.formUrl = v; toast("Link salvo."); } catch (e) { falha(e); } });
   const dsv = $("[data-drive-salvar]", pg); if (dsv) dsv.addEventListener("click", async () => { const v = $("[data-drive-url]", dsv.closest(".card") || document).value.trim();
     if (v && !/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(v)) return toast("Cole o endereço do app da Web (começa com https://script.google.com e termina em /exec).", true);
     try { await q(sb.from("config").upsert({ chave: "drive_url", valor: v })); S.driveUrl = v; toast("Salvo."); desenharConfig(); } catch (e) { falha(e); } });
@@ -5827,7 +5918,8 @@ ACT["membro-ed"] = el => {
     <label class="chk"><input type="checkbox" name="mfa" ${m.exige_mfa ? "checked" : ""} ${eu ? "disabled" : ""}> Exigir código do aplicativo autenticador (recomendado)</label>
     <h3>Permissões por aba ${m.permissoes ? '<span class="tag warn">personalizadas</span>' : '<span class="tag idle">padrão do papel</span>'}</h3>
     <div data-perms>${tabelaPermissoes(perm, !eu && m.papel !== "admin")}</div>
-    ${!eu && m.papel !== "admin" ? `<button type="button" class="btn sm" data-padrao>Voltar ao padrão do papel</button>` : ""}
+    ${!eu && m.papel !== "admin" ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="btn sm" data-padrao>Voltar ao padrão do papel</button>${Object.entries(PERFIS).map(([k, p]) => `<button type="button" class="btn sm" data-perfil="${k}" title="Papel Somente leitura e só estas abas: ${esc(Object.entries(p.perm).map(([a, v]) => a + " = " + v).join(", "))}">⚡ Perfil pronto: ${esc(p.t)}</button>`).join("")}</div>` : ""}
+    <p class="hint"><b>Só divulgação</b> (Imóveis e Vendas): vê a lista dos imóveis e altera só características, código do site, valor e proprietário (escolhendo um já cadastrado). <b>Interessados</b>: todos podem anotar, a não ser que você marque “Só ver” ou “Sem acesso”.</p>
     <div class="box"><b>Papel</b> define o que a pessoa pode fazer com dinheiro: Administrador — tudo · Financeiro — aluguéis, caixa e cadastros · Recepção — recebimentos e lançamentos só no caixa da recepção · Somente leitura — consulta. As abas acima escolhem o que ela vê e o que pode alterar.</div>
     ${eu ? `<p class="hint">Você não pode mudar o próprio papel, acesso ou permissões.</p>` : ""}`,
     aoAbrir: (f, d) => {
@@ -5836,6 +5928,9 @@ ACT["membro-ed"] = el => {
       $$("[data-perm],[data-flag]", d).forEach(x => x.addEventListener("change", marcar));
       f.papel.addEventListener("change", () => { $("[data-perms]", d).innerHTML = tabelaPermissoes(PERM_PADRAO[f.papel.value] || {}, f.papel.value !== "admin"); padrao = true; $$("[data-perm],[data-flag]", d).forEach(x => x.addEventListener("change", marcar)); });
       const bp = $("[data-padrao]", d); if (bp) bp.addEventListener("click", () => { $("[data-perms]", d).innerHTML = tabelaPermissoes(PERM_PADRAO[f.papel.value] || {}, true); padrao = true; $$("[data-perm],[data-flag]", d).forEach(x => x.addEventListener("change", marcar)); });
+      $$("[data-perfil]", d).forEach(b => b.addEventListener("click", () => { const pf = PERFIS[b.dataset.perfil]; f.papel.value = pf.papel;
+        $("[data-perms]", d).innerHTML = tabelaPermissoes(Object.assign({ interessados: "nao" }, pf.perm), true); padrao = false; $$("[data-perm],[data-flag]", d).forEach(x => x.addEventListener("change", marcar));
+        toast(`Perfil "${pf.t}" aplicado. Confira e clique em Salvar.`); }));
       d._padrao = () => padrao;
     },
     salvar: async f => {
@@ -10041,7 +10136,8 @@ const COLS_INT = [
 // v30: também quem quer VENDER (ainda sem imóvel cadastrado) — permissão de vendas
 const INT_TIPO = { locacao: "Locação", venda: "Compra", vende: "Vender" };
 const intPerm = t => t === "venda" || t === "vende" ? "vendas" : "imoveis";
-const intPode = t => pode.ver(intPerm(t));
+const intPode = t => pode.int("ver") || pode.ver(intPerm(t));
+const intPodeEd = t => pode.int("editar") || pode.ed(intPerm(t));
 PAGES.interessados = async pg => {
   INT = (await fetchAll("interessados", b => b.order("ultimo_contato", { ascending: false, nullsFirst: false }))).filter(x => intPode(x.tipo));
   setRd(pg, () => desenharInt(null)); desenharInt(pg);
@@ -10057,7 +10153,7 @@ function desenharInt(pg) {
   const ft = S.f.intTipo || ""; if (ft) ls = ls.filter(x => (x.imovel_tipo || "").split(",").includes(ft));
   const id = "interessados", g = grade(id, COLS_INT, ls, { attr: x => `data-act="int-ed" data-id="${x.id}" data-tipo="${x.tipo}" style="cursor:pointer"`, sort: { k: "ultimo_contato", dir: "desc" }, rodape: fl => `${fl.length} interessados` });
   g.redesenhar = () => desenharInt(null);
-  const ed = pode.ed("imoveis") || pode.ed("vendas"), nk = k => INT.filter(x => (f === "todos" || (f === "ativos" ? x.ativo : !x.ativo)) && (!k || x.tipo === k)).length;
+  const ed = intPodeEd("locacao") || intPodeEd("venda"), nk = k => INT.filter(x => (f === "todos" || (f === "ativos" ? x.ativo : !x.ativo)) && (!k || x.tipo === k)).length;
   pg.innerHTML = `<div class="grid">${barra(`<div class="fgrupo"><span>Para</span>${[["", "Todos"], ["locacao", "Locação"], ["venda", "Compra"], ["vende", "Quer vender"]].map(([k, t]) => `<button class="chip${fk === k ? " on" : ""}" data-act="chip" data-k="intK" data-v="${k}">${t}<span class="c">${nk(k)}</span></button>`).join("")}</div><div class="chips">${[["ativos", "Em aberto"], ["inativos", "Encerrados"], ["todos", "Todos"]].map(([k, t]) => `<button class="chip${f === k ? " on" : ""}" data-act="chip" data-k="intF" data-v="${k}">${t}</button>`).join("")}</div>
     <div class="fgrupo"><span>Tipo</span>${[["", "Todos"]].concat(TIPOS_INT.map(t => [t, t])).map(([k, t]) => `<button class="chip${ft === k ? " on" : ""}" data-act="chip" data-k="intTipo" data-v="${k}">${t}</button>`).join("")}</div>
     <input type="search" class="busca-larga" placeholder="Buscar nome, contato, o que procura…" value="${esc(busca)}" data-busca="intBusca">`, `${gradeBarra(id)}${ed ? `<button class="btn pri" data-act="int-ed" data-tipo="${fk}">+ Interessado</button>` : ""}`)}
@@ -10065,11 +10161,11 @@ function desenharInt(pg) {
   ligarBusca(pg);
 }
 ACT["int-ed"] = el => {
-  const tipo0 = el.dataset.tipo || (pode.ed("imoveis") ? "locacao" : "venda"), x = INT.find(y => y.id === el.dataset.id) || { tipo: tipo0, ativo: true, ultimo_contato: hoje() };
+  const tipo0 = el.dataset.tipo || (intPodeEd("locacao") ? "locacao" : "venda"), x = INT.find(y => y.id === el.dataset.id) || { tipo: tipo0, ativo: true, ultimo_contato: hoje() };
   let tipo = x.tipo || tipo0;
-  const ed = pode.ed(intPerm(tipo)), dis = ed ? "" : "disabled";
+  const ed = intPodeEd(tipo), dis = ed ? "" : "disabled";
   modal({ titulo: x.id ? "Interessado · " + x.nome : "Novo interessado", largo: true, semOk: !ed,
-    corpo: `<div class="fl"><span>A pessoa quer</span><div class="seg">${[["locacao", "Alugar"], ["venda", "Comprar"], ["vende", "Vender o imóvel dela"]].filter(([k]) => pode.ed(intPerm(k)) || k === tipo).map(([k, t]) => `<button type="button" data-int-tipo="${k}" class="${tipo === k ? "on" : ""}" ${dis}>${t}</button>`).join("")}</div></div><div class="row"><label class="fl"><span>Nome</span><input name="nome" value="${esc(x.nome || "")}" required ${dis}></label><label class="fl"><span>Contato (telefone, e-mail, @)</span><input name="contato" value="${esc(x.contato || "")}" ${dis}></label></div>
+    corpo: `<div class="fl"><span>A pessoa quer</span><div class="seg">${[["locacao", "Alugar"], ["venda", "Comprar"], ["vende", "Vender o imóvel dela"]].filter(([k]) => intPodeEd(k) || k === tipo).map(([k, t]) => `<button type="button" data-int-tipo="${k}" class="${tipo === k ? "on" : ""}" ${dis}>${t}</button>`).join("")}</div></div><div class="row"><label class="fl"><span>Nome</span><input name="nome" value="${esc(x.nome || "")}" required ${dis}></label><label class="fl"><span>Contato (telefone, e-mail, @)</span><input name="contato" value="${esc(x.contato || "")}" ${dis}></label></div>
       <div class="fl"><span>Tipo de imóvel (pode marcar mais de um)</span><div class="chips">${TIPOS_INT.map(t => `<label class="chk"><input type="checkbox" name="itipo" value="${t}" ${(x.imovel_tipo || "").split(",").includes(t) ? "checked" : ""} ${dis}> ${t}</label>`).join("")}</div></div>
       <div class="row"><label class="fl"><span>Valor mínimo</span><input name="vmin" inputmode="numeric" value="${x.valor_min ? moedaFmt(x.valor_min) : ""}" placeholder="R$ 0,00" ${dis}></label><label class="fl"><span>Valor máximo</span><input name="vmax" inputmode="numeric" value="${x.valor_max ? moedaFmt(x.valor_max) : ""}" placeholder="R$ 0,00" ${dis}></label></div>
       <label class="fl"><span data-int-proc>${tipo === "vende" ? "Imóvel que quer vender (endereço, como é)" : "O que procura"}</span><textarea name="procura" rows="3" placeholder="ex.: 2 quartos, região central, quintal" ${dis}>${esc(x.procura || "")}</textarea></label>
@@ -10690,6 +10786,16 @@ function msgAprovacaoCad(d, x) {
   $("[data-x2]", bx).addEventListener("click", () => bx.remove());
   $("[data-cp]", bx).addEventListener("click", async () => { try { await navigator.clipboard.writeText(ta.value); } catch (e) { ta.select(); document.execCommand("copy"); } toast("Copiado. ✔ Cole no WhatsApp do cliente."); });
 }
+// v35: cadastro que chegou sem os dados (só documentos): o cliente preenche de novo só os dados, sem mandar os documentos
+function pedirSoDados(x) {
+  if (!S.formUrl) return toast("Cadastre antes o link do formulário do cliente em Configurações › Formulário e Google Drive.", true);
+  const url = S.formUrl + (S.formUrl.includes("?") ? "&" : "?") + "so_dados=1";
+  const t = `Olá! Aqui é da Imobiliária Bandeirantes.\n\nRecebemos os seus documentos, mas os dados do formulário não chegaram completos (o envio parou no meio).\n\nPor favor, preencha de novo *só os dados* neste link. Não precisa mandar os documentos de novo:\n${url}\n\nObrigado!`;
+  modal({ titulo: "Pedir só os dados ao cliente", largo: true, semOk: true,
+    extra: `<button type="button" class="btn pri" data-cp>📋 Copiar</button>`,
+    corpo: `<p class="hint" style="margin-top:0">O link abre o formulário <b>sem a parte dos documentos</b>. Quando o cliente enviar, chega um cadastro novo marcado “só os dados”: abra esse cadastro e clique em <b>🔗 Juntar</b>, escolhendo este (o dos documentos).</p><textarea data-msg rows="10" style="width:100%;font:inherit">${esc(t)}</textarea>`,
+    aoAbrir: (f, d) => { const ta = $("[data-msg]", d); $("[data-cp]", d).addEventListener("click", async () => { try { await navigator.clipboard.writeText(ta.value); toast("Copiado. ✔"); } catch (e) { ta.select(); document.execCommand("copy"); toast("Copiado. ✔"); } }); } });
+}
 function mensagemFaltaCad(x) {
   const t = textoFaltaCad(x); if (!t) return toast("Não falta nenhum dado nem documento obrigatório. ✔");
   const tel = String(cadTx(x).loc1_tel || cadTx(x).fiador1_tel || x.telefone || "").replace(/\D/g, "");
@@ -10753,7 +10859,7 @@ ACT["cad-orfas"] = async () => {
         : `<p>Nenhuma pasta sem cadastro. ✔</p><p class="hint">Todas as ${(j.pastas || []).length} pastas da pasta dos cadastros estão na lista.</p>`,
       aoAbrir: (f, d) => $$("[data-orf]", d).forEach(b => b.addEventListener("click", async () => {
         const p = ls[+b.dataset.orf]; b.disabled = true; b.textContent = "⏳ trazendo…";
-        try { const r = await cadDrive({ op: "recuperar", pasta: p.url }); b.textContent = "✔ na lista"; toast(`Cadastro recuperado: ${r.arquivos} documento(s)${r.comDados ? " e os dados do formulário" : " (o formulário não tinha chegado: complete os dados na ficha)"}.`);
+        try { const r = await cadDrive({ op: "recuperar", pasta: p.url }); b.textContent = "✔ na lista"; toast(`Cadastro recuperado: ${r.arquivos} documento(s)${r.comDados ? " e os dados do formulário" : " (os dados não chegaram: abra o cadastro e use 📨 Pedir só os dados)"}.`);
           d.addEventListener("close", () => render(), { once: true }); } catch (e) { b.disabled = false; b.textContent = "Trazer para a lista"; falha(e); } })) });
   } catch (e) { falha(e); }
 };
@@ -10823,12 +10929,13 @@ ACT["cad-ed"] = async el => {
   const imvSel = () => { const im = S.imovelPor[D.imovel_id]; return im ? `${tagImv(im.endereco)} <span class="tag ${(STATUS_IMV[im.status] || ["", "idle"])[1]}">${esc((STATUS_IMV[im.status] || [im.status])[0])}</span> ${im.locador ? tagLoc(im.locador) : ""}${ed ? `<button type="button" class="cad-imv-x" data-imvx title="Tirar este imóvel (para escolher outro)">✕</button>` : ""}` : ""; };
   const descModo = () => !CHK(D, "obs_descontos") ? "nao" : CHK(D, "desconto_carencia") ? "car" : "desc";
   // v28: situação só como etiqueta no topo; mudar situação fica no rodapé (direita); abrir pasta no rodapé (esquerda)
-  const cabHTML = () => { const st = sitCad(sit); return `<span class="tag ${SIT_CAD[st] || "idle"} cad-sit-tag">${esc(sitCadTxt(st))}</span>`; };
+  const cabHTML = () => { const st = sitCad(sit); return `<span class="tag ${SIT_CAD[st] || "idle"} cad-sit-tag">${esc(sitCadTxt(st))}</span>${D.so_dados ? ` <span class="tag warn" title="O cliente preencheu de novo só os dados (os documentos estão no outro cadastro). Use 🔗 Juntar e escolha o cadastro dos documentos.">só os dados · use 🔗 Juntar com o dos documentos</span>` : ""}`; };
   const transHTML = () => { const st = sitCad(sit), mv = st === "VIROU CONTRATO" && pode.ed("contratos") && S.driveUrl && x.pasta_url && !D.na_pasta_contrato, cod = x.contrato_codigo || D.textos.contrato_codigo;
     return `${st === "APROVADO" ? `<button type="button" class="btn" data-msgapr title="Mensagem de WhatsApp: ficha aprovada, pede o OK do cliente (taxa de ${brl(TAXA_DESIST_CTT)} se desistir depois do OK)">💬 Msg. de aprovação</button>` : ""}${st === "APROVADO" && ed ? `<button type="button" class="btn pri" data-ctt title="Cria a pasta do contrato no Drive, move os documentos para ela e abre o gerador de contratos">📝 Fazer contrato</button>` : ""}${st === "VIROU CONTRATO" && cod ? `<button type="button" class="btn" data-verctt title="Abrir a ficha do contrato">📄 Contrato ${esc(cod)}</button>` : ""}${mv ? `<button type="button" class="btn" data-paractt title="Move os documentos da pasta do cadastro para a pasta do contrato ${esc(x.contrato_codigo || D.textos.contrato_codigo || "")} no Drive">📂 Mover docs p/ pasta do contrato</button>` : ""}${ed ? (SIT_TRANS[st] || []).map(([k, t]) => `<button type="button" class="btn cad-tr cad-tr-${SIT_CAD[k]}" data-sit="${k}">${t}</button>`).join("") : ""}`; };
   const pastaHTML = () => x.pasta_url ? D.na_pasta_contrato ? `<a class="btn" href="${esc(pastaUrl({ codigo: D.na_pasta_contrato, pasta_url: x.pasta_url }))}"${CFG.PASTA_LOCAL ? "" : ' target="_blank" rel="noopener"'}>📁 Pasta do contrato</a>` : pastaCadUrl(x).startsWith("imobone:") ? `<a class="btn" href="${esc(pastaCadUrl(x))}">📁 Abrir pasta</a>` : `<a class="btn" href="${esc(x.pasta_url)}" target="_blank" rel="noopener">📁 Abrir pasta</a>` : "";
   modal({ titulo: "Cadastro recebido · " + (D.textos.loc1_nome || D.textos.fiador1_nome || x.nome), xxxl: true, semOk: !ed, ok: "Salvar", cab: cabHTML(), avisaSair: true, aoFechar: () => { if (S.page === "cadastros" && S.redesenhar) S.redesenhar(); },
     extra: `${pastaHTML()}${ed ? `<button type="button" class="btn" data-juntar title="Ex.: inquilino e fiador que mandaram o formulário separado">🔗 Juntar</button>` : ""}
+      ${ed && !cadPessoas(x).length ? `<button type="button" class="btn" data-sodados title="O cadastro chegou sem os dados (cliente parou no meio): link do formulário sem a parte dos documentos">📨 Pedir só os dados</button>` : ""}
       <button type="button" class="btn" data-falta title="Texto pronto para mandar ao cliente (WhatsApp) com os dados e documentos que faltam">💬 Mensagem do que falta</button>
       ${trav ? "" : `<button type="button" class="btn" data-fint title="Formulário interno de locação (PDF) gerado direto com os dados desta ficha e salvo na pasta do cadastro">📋 Form. interno</button>`}`,
     extraDir: `<span class="cad-trans" data-trans>${transHTML()}</span>` + (pode.admin() && !trav ? `<button type="button" class="btn danger" data-del title="Exclui o cadastro e manda a pasta dos documentos para a lixeira do Drive">🗑 Excluir</button>` : ""),
@@ -10925,6 +11032,7 @@ ACT["cad-ed"] = async el => {
         if (ib) { ib.hidden = false; ib.focus(); } }); }
       ligarImvX();
       const bf = $("[data-falta]", d); if (bf) bf.addEventListener("click", () => { lerCampos(); mensagemFaltaCad(xx()); });
+      const bsd = $("[data-sodados]", d); if (bsd) bsd.addEventListener("click", () => pedirSoDados(x));
       const salvarTudo = async () => { lerCampos(); const r = resumoCad(x, D), im = S.imovelPor[D.imovel_id];
         if (im) D.textos.proprietario_nome = tiraPrefixo(im.locador || "");
         await gravarCad(x, { dados: Object.assign(D, { pasta_nome: (x.dados || {}).pasta_nome, na_pasta_contrato: D.na_pasta_contrato || (x.dados || {}).na_pasta_contrato }), arquivos: arqs, situacao: sit, nome: r.nome, telefone: r.telefone, email: r.email, imovel_txt: im ? rotuloImvDe(im) : x.imovel_txt || "", contrato_codigo: D.textos.contrato_codigo || "", obs: f.obs.value.trim() });
@@ -10954,9 +11062,10 @@ ACT["cad-ed"] = async el => {
             bx.querySelector("[data-fa-c]").addEventListener("click", () => { bx.remove(); const c = (falta[0].startsWith("imóvel") && $("[data-imvbusca]:not([hidden])", d)) || (falta.includes("valor do aluguel") && $("[data-tx=imovel_valor]", d)) || (falta.includes("data de início do contrato") && $("[data-tx=imovel_data_inicio]", d)) || $("[data-tx=contrato_codigo]", d); if (c) c.focus(); });
             return; }
           bt._forcar = false;
+          const escF = await escolhaFormInterno(x, bt); if (!escF) return;
           const w = window.open("about:blank", "_blank");
           if (w) try { w.document.write(`<!doctype html><meta charset="utf-8"><title>Gerando o formulário…</title><body style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:90vh;margin:0;background:#f4f6fb;color:#1a2d6b"><div style="text-align:center"><div style="font-size:42px">⏳</div><h2 style="margin:8px 0">Gerando o formulário interno…</h2><p style="color:#555">Leva uns 10 segundos. O PDF abre aqui sozinho — <b>não feche esta aba</b>.</p></div></body>`); w.document.close(); } catch (e) {}
-          try { if (ed) await salvarTudo(); bt.disabled = true; await formInternoCad(x, w, bt); arqs = (x.arquivos || []).slice(); redesenhaDocs(); } catch (e) { if (w) w.close(); falha(e); } finally { bt.disabled = false; } }); }
+          try { if (ed) await salvarTudo(); bt.disabled = true; await formInternoCad(x, w, bt, escF); arqs = (x.arquivos || []).slice(); redesenhaDocs(); } catch (e) { if (w) w.close(); falha(e); } finally { bt.disabled = false; } }); }
       f._salvarTudo = salvarTudo;
     },
     salvar: async f => { await f._salvarTudo(); toast("Salvo."); atualizarContadores(); render(); } });
@@ -10990,7 +11099,8 @@ async function juntarCadastro(x) {
     if (sobra.length && !window.confirm(`Não há vaga para: ${sobra.join(", ")} (máximo 2 locatários e 2 fiadores). Juntar o resto mesmo assim?`)) return;
     ["dia_pagamento", "imovel_valor", "proprietario_nome"].forEach(k => { if (!D.textos[k] && (Y.textos || {})[k]) D.textos[k] = Y.textos[k]; });
     if (!D.radios.utilizacao_imovel && (Y.radios || {}).utilizacao_imovel) D.radios.utilizacao_imovel = Y.radios.utilizacao_imovel;
-    let novos = (y.arquivos || []).map(a => { const c = chaveArqCad(y, a); return Object.assign({}, a, { chave: c && mapa[c.slice(0, 4)] ? mapa[c.slice(0, 4)] + c.slice(4) : "" }); });
+    const ySemPes = !cadPessoas(y).length; // v35: cadastro só com documentos (cliente parou no meio): as chaves dos documentos ficam como estão
+    let novos = (y.arquivos || []).map(a => { const c = chaveArqCad(y, a); return Object.assign({}, a, { chave: c && mapa[c.slice(0, 4)] ? mapa[c.slice(0, 4)] + c.slice(4) : ySemPes && c ? c : "" }); });
     if (S.driveUrl && x.pasta_url && y.pasta_url && x.pasta_url !== y.pasta_url) { toast("Movendo os arquivos para a pasta deste cadastro…"); await cadDrive({ op: "juntar", de: y.pasta_url, para: x.pasta_url }); }
     const tipo = D.textos.loc1_nome && D.textos.fiador1_nome ? "completo" : x.tipo;
     await gravarCad(x, Object.assign({ dados: D, arquivos: (x.arquivos || []).concat(novos), tipo }, resumoCad(x, D), { obs: [x.obs, `Juntado com o cadastro de ${y.nome} (${dt(String(y.recebido_em).slice(0, 10))}) em ${dt(hoje())}.`].filter(Boolean).join("\n") }));
@@ -11106,34 +11216,40 @@ async function gerarPdfFormInterno(dados) {
       if (m.tipo === "termo-pronto" && !(m.versao >= 26)) { fim(); rej(new Error("O arquivo termos/abrir.js do site está desatualizado (ou o navegador guardou o antigo). Troque-o no GitHub pelo da v27 e aperte Ctrl+F5.")); return; }
       if (m.tipo === "termo-pronto") fr.contentWindow.postMessage({ tipo: "termo", html, xlsx, arquivos, codigo: "", novoCodigo: "", dados, gerarPdf: true }, "*");
       if (m.tipo === "termo-pdf") { fim(); if (m.erro) rej(new Error("Formulário interno: " + m.erro)); else res(m.buf); } };
-    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=34";
+    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=35";
   });
 }
 // planilhas montadas uma vez (valem 5 minutos) — deixa o formulário interno rápido
 const XLSX_C = {};
 async function xlsxCache(k, fn) { const c = XLSX_C[k]; if (c && Date.now() - c.t < 300000) return c.v.slice(0); const v = await fn(); XLSX_C[k] = { t: Date.now(), v }; return v.slice(0); }
-async function formInternoCad(x, w, anc) {
+// v35: a pergunta "já existe formulário interno" vem ANTES de abrir a aba do PDF (senão a pessoa fica na outra aba esperando)
+async function escolhaFormInterno(x, anc) {
+  const nome = `_Formulario interno - ${nomeDrive(x.nome || "cliente")}.pdf`, base = nome.replace(/\.pdf$/i, "");
+  if (!(S.driveUrl && x.pasta_url && !(x.dados || {}).na_pasta_contrato)) return { subst: false, nomeF: nome, base };
+  const ja = (x.arquivos || []).filter(z => String(z.nome || "").startsWith(base) || /^0-Formulario interno/.test(z.nome || ""));
+  if (!ja.length) return { subst: false, nomeF: nome, base };
+  // pergunta num balão ao lado do botão (a ficha do cadastro continua aberta)
+  const r = await new Promise(res => {
+    const p2 = pop(anc || $("#dlg .dlg-h") || document.body, `<div class="pk" style="max-width:420px"><b>Já existe formulário interno nesta pasta</b>
+      <p class="hint">${ja.map(z => esc(z.nome)).join("<br>")}</p><p>Salvar este como outro arquivo (o anterior continua lá) ou substituir o anterior?</p>
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm pri" data-fi="outro">Salvar outro</button><button type="button" class="btn sm danger" data-fi="subst">Substituir o anterior</button><button type="button" class="btn sm" data-fi="">Cancelar</button></p></div>`, 440);
+    let feito = false; const fim = v => { if (feito) return; feito = true; mo.disconnect(); fecharPop(); res(v); };
+    const mo = new MutationObserver(() => { if (p2.hidden) fim(null); }); mo.observe(p2, { attributes: true, attributeFilter: ["hidden"] });
+    $$("[data-fi]", p2).forEach(b => b.addEventListener("click", () => fim(b.dataset.fi || null)));
+    const pri = $("[data-fi=outro]", p2); if (pri) pri.focus();
+  });
+  if (!r) return null;
+  if (r === "subst") return { subst: true, nomeF: nome, base };
+  let k = 2; const nomes = new Set((x.arquivos || []).map(z => z.nome)); while (nomes.has(`${base} (${k}).pdf`)) k++;
+  return { subst: false, nomeF: `${base} (${k}).pdf`, base };
+}
+async function formInternoCad(x, w, anc, escolha) {
+  const e = escolha || await escolhaFormInterno(x, anc);
+  if (!e) { if (w) w.close(); return; }
   toast("Gerando o formulário interno…");
   const buf = await gerarPdfFormInterno(dadosFormInterno(x)), blob = new Blob([buf], { type: "application/pdf" });
-  const nome = `_Formulario interno - ${nomeDrive(x.nome || "cliente")}.pdf`;
   if (S.driveUrl && x.pasta_url && !(x.dados || {}).na_pasta_contrato) {
-    // v34: já tem formulário interno na pasta? pergunta: salvar outro (padrão) ou substituir
-    const base = nome.replace(/\.pdf$/i, ""), ja = (x.arquivos || []).filter(z => String(z.nome || "").startsWith(base) || /^0-Formulario interno/.test(z.nome || ""));
-    let subst = false, nomeF = nome;
-    if (ja.length) {
-      // pergunta num balão ao lado do botão (a ficha do cadastro continua aberta)
-      const r = await new Promise(res => {
-        const p2 = pop(anc || $("#dlg .dlg-h") || document.body, `<div class="pk" style="max-width:420px"><b>Já existe formulário interno nesta pasta</b>
-          <p class="hint">${ja.map(z => esc(z.nome)).join("<br>")}</p><p>Salvar este como outro arquivo (o anterior continua lá) ou substituir o anterior?</p>
-          <p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm pri" data-fi="outro">Salvar outro</button><button type="button" class="btn sm danger" data-fi="subst">Substituir o anterior</button><button type="button" class="btn sm" data-fi="">Cancelar</button></p></div>`, 440);
-        let feito = false; const fim = v => { if (feito) return; feito = true; mo.disconnect(); fecharPop(); res(v); };
-        const mo = new MutationObserver(() => { if (p2.hidden) fim(null); }); mo.observe(p2, { attributes: true, attributeFilter: ["hidden"] });
-        $$("[data-fi]", p2).forEach(b => b.addEventListener("click", () => fim(b.dataset.fi || null)));
-      });
-      if (!r) { if (w) w.close(); return; }
-      subst = r === "subst";
-      if (!subst) { let k = 2; const nomes = new Set((x.arquivos || []).map(z => z.nome)); while (nomes.has(`${base} (${k}).pdf`)) k++; nomeF = `${base} (${k}).pdf`; }
-    }
+    const { subst, nomeF, base } = e;
     const j = await cadDrive({ op: "enviar", pasta: x.pasta_url, substituir: subst, nome: nomeF, blob });
     await gravarCad(x, { arquivos: (x.arquivos || []).filter(z => z.nome !== j.nome && !(subst && (String(z.nome || "").startsWith(base) || /^0-Formulario interno/.test(z.nome)))).concat([{ nome: j.nome, url: j.url, rotulo: "Formulário interno (gerado no sistema)" }]) });
     if (w) w.location.href = j.url;

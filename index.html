@@ -967,7 +967,7 @@ details.k-res>summary{cursor:pointer;font-weight:600;color:var(--muted);margin-b
 .rel-pend th.pj,.rel-pend td.pj{width:1%}.rel-pend th.f-e{width:52%}.rel-pend th.f-a{width:22%}.rel-pend .tel-x{color:#9a6700;font-style:italic}.rel-pend td.fill{max-width:0;overflow:hidden}.rel-pend td.fill .u{overflow:hidden;text-overflow:ellipsis}.rel-pend td.fill .q2{max-width:none;min-width:0}
 .painel-av{gap:8px}.painel-g table.compacta{width:100%}.painel-g table.compacta td:first-child{max-width:none}.painel-g table.compacta th,.painel-g table.compacta td{padding:5px 7px;font-size:12.5px}.painel-g table.compacta td.num{white-space:nowrap}.mini-h{margin:14px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .dre tr.sub2 td{font-size:12px;color:var(--muted)}.dre tr.sub2 td:first-child{padding-left:40px}.dre th.cur{background:var(--accent-soft)}.dre-s td,.dre-s th{padding:6px 8px}
-.ind-sec{margin:6px 0 -4px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.ind3>.card{min-width:0}.ind3 .receita{grid-template-columns:1fr;justify-items:center}.ind3 .receita .chart{max-width:170px}.ind3 .receita .tw{width:100%}.ind3 .pizza{grid-template-columns:minmax(120px,150px) minmax(0,1fr);gap:12px}.ind-t{width:100%!important;margin-top:8px}.ind-t th,.ind-t td{font-size:12px!important;padding:5px 6px!important}.ind-t td:first-child{max-width:none!important}.ind-rec tr.tot td{border-top:2px solid var(--line);background:var(--surface-2)}.ind-rec tr.muted-r td{color:var(--muted)}
+.ind-sec{margin:6px 0 -4px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.ind3>.card{min-width:0}.ind3 .receita{grid-template-columns:1fr;justify-items:center}.ind3 .receita .chart{max-width:170px}.ind3 .receita .tw{width:100%}.ind3 .pizza{grid-template-columns:minmax(120px,150px) minmax(0,1fr);gap:12px}.ind-t{width:100%!important;margin-top:8px}.ind-t th,.ind-t td{font-size:12px!important;padding:5px 6px!important}.ind-t td:first-child{max-width:none!important}.ind-rec tr.tot td{border-top:2px solid var(--line);background:var(--surface-2)}.ind-rec tr.muted-r td:not(.neg):not(.pos){color:var(--muted)}
 @media (max-width:1200px){.ind3{grid-template-columns:1fr}}
 .kpis.k6{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}.kpis.k6 .kpi .v{font-size:19px}
 @media print{body.imprimindo .tb-wm{opacity:.03}body.imprimindo #print-area .rel-quebra .tb-wm,body.imprimindo #print-area .relatorio~.relatorio .tb-wm{display:none}}
@@ -981,7 +981,7 @@ details.k-res>summary{cursor:pointer;font-weight:600;color:var(--muted);margin-b
 .dre tr.grp.g-ret td{background:color-mix(in srgb,var(--warn) 10%,var(--surface))}
 .kpi.kpr .kpr-l{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--muted);line-height:1.35}
 .kpi.kpr .kpr-l b{font-variant-numeric:tabular-nums;font-weight:600;color:var(--fg)}.kpi.kpr .kpr-l.falta b{color:var(--warn)}.kpi.kpr .kpr-l.ok b{color:var(--muted)}
-.sd-conta>div{align-items:baseline}.sd-conta small{display:block;font-size:11px;line-height:1.25}.sd-conta .sd-tot{border-top:2px solid var(--line)}
+.sd-conta>div{align-items:baseline}.sd-conta small{display:block;font-size:11px;line-height:1.25}.sd-conta .sd-cab{border-bottom:2px solid var(--line)}.sd-conta>div:not(.sd-cab):not(.sd-tot)>span:first-child{padding-left:12px}.sd-conta .sd-tot{border-top:1px solid var(--line);justify-content:flex-end}
 .inad-per{margin:-2px 0 8px;flex-wrap:wrap}.inad-per .chip{padding:2px 9px;font-size:12px}
 .ind-g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:stretch}.ind-g>.card{min-width:0;padding:12px 14px}
 .ind-g .card-h{margin-bottom:6px}.ind-g>.card{grid-column:span 4}.ind-g .ind-t td:first-child{white-space:nowrap}.ind-g .ind-rz td:last-child{white-space:normal}
@@ -989,7 +989,9 @@ details.k-res>summary{cursor:pointer;font-weight:600;color:var(--muted);margin-b
 .ind-rz td{padding:3px 6px!important}.ind-rz td:last-child{font-size:11px!important}
 .ig-tp .ind-t{margin-top:4px}
 .ind-g .ind-t tr.tot td{border-top:2px solid var(--line);background:var(--surface-2)}
+@media (min-width:1251px){.ind-g>.ig-d{grid-column:span 3}.ind-g>.ig-f{grid-column:span 5}}.ig-f .ind-t td,.ig-f .ind-t th{white-space:nowrap}
 @media (max-width:1250px){.ind-g>.card{grid-column:span 6}}
+@media (max-width:1250px){.ind-g>.ig-f{grid-column:1/-1}}
 @media (max-width:800px){.ind-g>.card{grid-column:1/-1!important}}
 </style>
 </head>
@@ -1081,8 +1083,8 @@ details.k-res>summary{cursor:pointer;font-weight:600;color:var(--muted);margin-b
       <a href="#locadores" data-p="locadores"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1M17 11l2 2 4-4"/></svg><span class="nav-t">Locadores</span><span class="nav-c" data-c="locadores"></span></a>
       <a href="#caucao" data-p="caucao"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span class="nav-t">Contas caução</span><span class="nav-c" data-c="caucao"></span></a>
       <div class="nav-h">Vendas</div>
-      <a href="#vendas" data-p="vendas"><svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span class="nav-t">Contratos de venda</span><span class="nav-c" data-c="vendas"></span></a>
-      <a href="#imoveis_venda" data-p="imoveis_venda"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/></svg><span class="nav-t">Imóveis à venda</span><span class="nav-c" data-c="imoveis_venda"></span></a>
+      <a href="#vendas" data-p="vendas"><svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span class="nav-t">Contratos</span><span class="nav-c" data-c="vendas"></span></a>
+      <a href="#imoveis_venda" data-p="imoveis_venda"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/></svg><span class="nav-t">Imóveis</span><span class="nav-c" data-c="imoveis_venda"></span></a>
       <div class="nav-h">Sistema</div>
       <a href="#config" data-p="config"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span class="nav-t">Configurações</span></a>
       <a href="#termos" data-p="termos"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/><path d="M8 9h2"/></svg><span class="nav-t">Termos e tutoriais</span><span class="nav-c" data-c="tutoriais"></span></a>
