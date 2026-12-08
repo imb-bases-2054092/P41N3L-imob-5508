@@ -133,7 +133,11 @@
         ".ger-emb .section .toggle-icon{display:none!important}.ger-emb .section-header{cursor:default!important}" +
         ".ger-trava .section-body{pointer-events:none;opacity:.78}.ger-trava .btn-limpar-secao{display:none!important}.ger-trava .section-title::after{content:'  🔒 vem do cadastro';font-size:.72em;font-weight:600;color:#7a5a00}" +
         ".tm-slots{display:grid;grid-template-columns:1fr 1fr;gap:16px}.tm-slot small{display:block;color:#5f6b85;margin-top:6px;font-size:.8rem}.opcao-btn.ger-tm-off{opacity:.35;pointer-events:none}" +
-        ".ger-clausulas{margin-top:16px;padding-top:12px;border-top:1px solid #e3eaf6}.ger-clausulas>.sublabel{display:block;margin-bottom:10px}";
+        ".ger-clausulas{margin-top:2px;padding-top:6px;border-top:1px dashed #cfdcf0}.ger-soler .section-body,.ger-soler .busca-cadastro-card,.ger-soler #dropzone_import{pointer-events:none}.ger-soler .btn-limpar-secao{display:none!important}.ger-clausulas>.sublabel{display:block;margin:0!important;padding:0!important;border:0!important}" +
+        ".ger-emb .section-body-contrato{align-items:start!important}.ger-emb .section-body-contrato>div{align-content:start}" +
+        ".ger-soler .section,.ger-soler .section.secao-completa{background:#fff!important;border-color:#cfdcf0!important}.ger-soler .section>.section-header,.ger-soler .section.secao-completa>.section-header{background:#eef1f6!important}" +
+        ".ger-soler .section .section-title{color:#1a2d6b!important}.ger-soler .section-dot{display:none!important}.ger-soler .section-title::after{content:'  🔒';font-size:.8em}" +
+        ".ger-soler .field input,.ger-soler .field select,.ger-soler .field textarea{background:#f6f8fb!important;border-color:#dfe6f1!important}";
       document.head.appendChild(css);
       window.toggleSection = function () {}; // as seções não abrem/fecham: cada aba mostra a sua
       // a seção que fica completa não se fecha (cada aba mostra só a sua seção, sempre aberta)
@@ -141,16 +145,15 @@
         new MutationObserver(function () { if (x.classList.contains("collapsed")) x.classList.remove("collapsed"); }).observe(x, { attributes: true, attributeFilter: ["class"] }); });
       var $id = function (i) { return document.getElementById(i); };
       // as abas da ficha
-      var G = { imp: ["dropzone_import", ".busca-cadastro-card"], imv: ["sec-imovel"], lcd: ["sec-locadores"], ctt: ["sec-contrato"], lct: ["sec-locatarios"], gar: ["sec-garantia"], fdr: ["sec-fiadores"], out: ["sec-testemunhas"], st: ["sec-obs"] };
-      var MAPA = { "sec-imovel": "imv", "sec-locadores": "lcd", "sec-contrato": "ctt", "sec-locatarios": "lct", "sec-garantia": "gar", "sec-fiadores": "fdr", "sec-testemunhas": "out", "sec-obs": "st" };
+      var G = { imp: ["dropzone_import", ".busca-cadastro-card"], imv: ["sec-imovel"], lcd: ["sec-locadores"], ctt: ["sec-contrato"], lct: ["sec-locatarios"], gar: ["sec-garantia"], fdr: ["sec-fiadores"], st: ["sec-testemunhas", "sec-obs"] };
+      var MAPA = { "sec-imovel": "imv", "sec-locadores": "lcd", "sec-contrato": "ctt", "sec-locatarios": "lct", "sec-garantia": "gar", "sec-fiadores": "fdr", "sec-testemunhas": "st", "sec-obs": "st" };
       function mostrar(aba) {
         var alvo = (G[aba] || []).map(function (x) { return x.charAt(0) === "." ? document.querySelector(x) : $id(x); });
         [].forEach.call(cont.children, function (x) { x.classList.toggle("ger-off", alvo.indexOf(x) < 0); });
         window.scrollTo(0, 0);
       }
-      // cláusulas especiais (desconto/carência e área de inundação) vão para a aba "Testemunhas e cláusulas"
-      var tsb = document.querySelector("#sec-testemunhas .section-body"), tit = document.querySelector("#sec-testemunhas .section-title");
-      if (tit) tit.textContent = "✍️ Testemunhas e cláusulas especiais";
+      // v38: cláusulas especiais (desconto/carência e área de inundação) ficam na aba Contrato; testemunhas vão junto com as observações
+      var tsb = document.querySelector("#sec-contrato .section-body");
       // testemunhas: começa com Linyston e André; um clique troca cada uma por Eliana ou Vanilda
       var card1 = $id("testemunha1_card"), cardsGrid = card1 && card1.parentNode, slots = [0, 0], OPS = [[1, 4, 3], [2, 4, 3]], TN = { 1: "Linyston", 2: "André", 3: "Vanilda", 4: "Eliana" }, sw = null;
       function desenharSlots() { if (!sw) return;
@@ -173,9 +176,10 @@
       }
       var fDesc = $id("tipo_desconto") && $id("tipo_desconto").closest(".field"), fInu = $id("obs_area_inundacao") && $id("obs_area_inundacao").closest(".field");
       if (tsb && fDesc && fInu) {
-        var bx = document.createElement("div"); bx.className = "ger-clausulas"; bx.innerHTML = '<span class="sublabel">📌 Cláusulas especiais</span><div class="grid-2" style="gap:14px"></div>';
-        var gr = bx.querySelector(".grid-2"); fDesc.classList.remove("col-span-2"); fInu.classList.remove("col-span-3"); gr.appendChild(fDesc); gr.appendChild(fInu); tsb.appendChild(bx);
-        try { ["tipo_desconto", "desconto_meses", "desconto_valor", "obs_area_inundacao"].forEach(function (k) { FIELD_TO_SECAO[k] = "sec-testemunhas"; }); } catch (x) {}
+        // na coluna da esquerda do Contrato, logo abaixo do valor: desconto/carência (já estava ali) e área de inundação
+        var esq = fDesc.parentNode, bx = document.createElement("div"); bx.className = "ger-clausulas col-span-2"; bx.innerHTML = '<span class="sublabel">📌 Cláusulas especiais</span>';
+        esq.insertBefore(bx, fDesc); fInu.classList.remove("col-span-3"); fInu.classList.add("col-span-2"); esq.insertBefore(fInu, fDesc.nextSibling);
+        try { ["tipo_desconto", "desconto_meses", "desconto_valor", "obs_area_inundacao"].forEach(function (k) { FIELD_TO_SECAO[k] = "sec-contrato"; }); } catch (x) {}
       }
       // prazo: Residenciais = 30 meses (sozinho); Comerciais = escolher 30 ou 60
       var prazoAuto = false;
@@ -208,10 +212,12 @@
           if (a) porAba[a] = (porAba[a] || 0) + 1; return { id: p.id, label: p.label, aba: a }; }); } catch (x) {}
         Object.keys(MAPA).forEach(function (s) { var e = $id(s); ok[MAPA[s]] = !!(e && e.classList.contains("secao-completa")) || (s === "sec-obs" && /✅/.test(($id("check-sec-obs") || {}).textContent || "")); });
         var sf = $id("sec-fiadores");
-        return { pend: pend, porAba: porAba, ok: ok, garantia: vv("garantia"), fins: vv("fins"), imvRua: vv("imv_rua"), obs: vv("observacoes"), fiadores: !!(sf && sf.style.display !== "none") };
+        var so = $id("sec-obs"), obsOk = !!(so && so.classList.contains("secao-completa")) || /✅/.test(($id("check-sec-obs") || {}).textContent || ""), tsc = $id("sec-testemunhas");
+        ok.st = obsOk && !!(tsc && tsc.classList.contains("secao-completa"));
+        return { pend: pend, porAba: porAba, ok: ok, obsOk: obsOk, garantia: vv("garantia"), fins: vv("fins"), imvRua: vv("imv_rua"), obs: vv("observacoes"), fiadores: !!(sf && sf.style.display !== "none") };
       }
       var tmr = null;
-      function relatar() { clearTimeout(tmr); tmr = setTimeout(function () { try { if (typeof atualizarAvisoPendencias === "function") atualizarAvisoPendencias(); } catch (x) {} msg({ tipo: "ger-estado", estado: estado() }); }, 200); }
+      function relatar() { clearTimeout(tmr); tmr = setTimeout(function () { try { desenharSlots(); } catch (x) {} try { if (typeof atualizarAvisoPendencias === "function") atualizarAvisoPendencias(); } catch (x) {} msg({ tipo: "ger-estado", estado: estado() }); }, 200); }
       document.addEventListener("input", relatar, true); document.addEventListener("change", relatar, true);
       document.addEventListener("click", function () { setTimeout(relatar, 30); }, true);
       var cid = $id("contractId"); function poeCid() { if (cid && P.cid) cid.value = P.cid; }
@@ -233,8 +239,10 @@
         return false;
       };
       if ((P.embedNovo || P.testPadrao) && sw) { lerSlots(); if (!slots[0] && !slots[1]) { slots = [1, 2]; aplicarSlots(); } } else lerSlots();
+      if (P.soLer) root.classList.add("ger-soler");
       travar(P.travar); if (P.cadRow) window.__embMsg({ tipo: "ger-cad", row: P.cadRow, travar: P.travar });
       mostrar(P.aba || "imv"); ajustarPrazo(); poeCid();
+      setTimeout(function () { root.classList.add("ger-pronto"); }, 60);
       [300, 1200, 2500].forEach(function (ms) { setTimeout(function () { poeCid(); relatar(); }, ms); });
     }
     function ir() {
@@ -306,7 +314,7 @@
           var marcar = function (e) { if (e.isTrusted) msg({ tipo: "gerador-sujo" }); };
           document.addEventListener("input", marcar, true); document.addEventListener("change", marcar, true);
         }, 1500);
-        if (P.embed) embutir();
+        if (P.embed) { setTimeout(function () { document.documentElement.classList.add("ger-pronto"); }, 6000); embutir(); }
         return;
       }
       // v25: formulário interno (resumo) já preenchido com o cadastro recebido do cliente
@@ -353,7 +361,7 @@
     });
     html = html.replace(/https?:\/\/[^'"]+\/pdf\.worker\.min\.js/g, "vendor/pdf.worker.min.js");
     // script que roda dentro do app: preenche o contrato, liga os botões do cabeçalho do sistema etc.
-    var auto = "<script>(" + dentroDoApp.toString() + ")(" + JSON.stringify({ cod: d.codigo || "", novo: d.novoCodigo || "", form: d.form || null, rasc: d.rascunho || "", campos: d.campos || null, dados: d.dados || null, imovel: d.imovel || null, gerarPdf: !!d.gerarPdf, auto: d.auto || "", impCampos: d.impCampos || null, embed: !!d.embed, embedNovo: !!d.embedNovo, cid: d.cid || "", aba: d.aba || "", travar: d.travar || null, cadRow: d.cadRow || null, testPadrao: !!d.testPadrao }).replace(/</g, "\\u003c") + ");<\/script>";
+    var auto = "<script>(" + dentroDoApp.toString() + ")(" + JSON.stringify({ cod: d.codigo || "", novo: d.novoCodigo || "", form: d.form || null, rasc: d.rascunho || "", campos: d.campos || null, dados: d.dados || null, imovel: d.imovel || null, gerarPdf: !!d.gerarPdf, auto: d.auto || "", impCampos: d.impCampos || null, embed: !!d.embed, embedNovo: !!d.embedNovo, cid: d.cid || "", aba: d.aba || "", travar: d.travar || null, cadRow: d.cadRow || null, testPadrao: !!d.testPadrao, soLer: !!d.soLer }).replace(/</g, "\\u003c") + ");<\/script>";
     var aviso = avisos.length ? '<div style="background:#fde8ea;color:#c8192e;padding:8px 14px;font:600 13px system-ui">Aviso: ' + avisos.join(" ") + "</div>" : "";
     // visual igual ao do sistema (sem cabeçalho próprio, letras menores, página mais larga)
     var estilo = "<style>header{display:none!important}.intro{display:none!important}body{font-size:14px;line-height:1.45;background:#f0f4fb}" +
@@ -368,6 +376,28 @@
       ".subbloco-titulo{font-family:'Source Sans 3',system-ui,sans-serif!important;font-size:13px!important;text-transform:uppercase;letter-spacing:.04em;color:#1a2d6b!important}" +
       ".btn{padding:8px 16px!important;border-radius:6px!important;font-size:13.5px!important}.barra-acoes{padding:8px 16px!important}.barra-conteudo{max-width:1180px!important}" +
       ".dropzone,.dropzone-import{padding:12px!important}.preview-card{padding:24px 28px!important}</style>";
+    // v38: dentro da ficha: nada aparece até as abas estarem montadas (não "monta aos poucos") e tudo mais compacto (tela de PC)
+    if (d.embed) estilo += "<style>html:not(.ger-pronto) body{visibility:hidden!important}" +
+      ".ger-emb body{font-size:13px;line-height:1.35}.ger-emb .container,.ger-emb .main{padding:6px 8px 30px!important}" +
+      ".ger-emb .section{margin-bottom:6px!important}.ger-emb .section-header{padding:5px 12px!important}.ger-emb .section-title{font-size:14px!important}" +
+      ".ger-emb .section-body{padding:8px 12px!important;gap:7px!important}.ger-emb .section-body-contrato{gap:12px!important}" +
+      ".ger-emb .grid-2,.ger-emb .grid-3,.ger-emb .grid-4,.ger-emb .section-body-contrato>div{gap:6px 12px!important}" +
+      ".ger-emb .field{gap:2px!important}.ger-emb label,.ger-emb .field label{font-size:10.5px!important;margin-bottom:0!important}" +
+      ".ger-emb .field input:not([type=checkbox]),.ger-emb .field select,.ger-emb .field textarea,.ger-emb input[type=text]{padding:4px 8px!important;font-size:13px!important;min-height:0!important}" +
+      ".ger-emb .field textarea{min-height:44px!important}.ger-emb #observacoes{min-height:200px!important}" +
+      ".ger-emb .opcao-btn{padding:4px 10px!important;font-size:12.5px!important}.ger-emb .opcao-btn-nacionalidade{padding:5px 4px!important}.ger-emb .opcao-btn-compacta{padding:3px 6px!important}" +
+      ".ger-emb .opcoes-grupo{gap:5px!important}.ger-emb .sublabel{padding-top:6px!important;margin-top:0!important;font-size:13px!important}.ger-emb .divider{margin:2px 0!important}" +
+      ".ger-emb .confirm-pill{padding:1px 8px!important;font-size:10px!important;margin-top:2px!important}.ger-emb .campo-dica{font-size:11px!important}" +
+      ".ger-emb .btn-calendario,.ger-emb .chip-atalho{padding:2px 7px!important}.ger-emb .busca-cadastro-card,.ger-emb .dropzone-import,.ger-emb #dropzone_import{padding:10px 12px!important;margin-bottom:8px!important}" +
+      ".ger-emb .section-body-contrato>div[style*=dashed]{padding:10px 10px 8px!important}" +
+      ".ger-emb .btn-secundario{padding:5px 12px!important;margin:2px 0 6px!important;font-size:13px!important}.ger-emb .tm-slots{gap:12px!important}.ger-emb .tm-slot small{margin-top:3px!important}" +
+      // Import Especial em 2 colunas: busca à esquerda, a pessoa escolhida à direita (cabe sem rolar a janela)
+      ".ger-emb .ie-overlay{padding:6px!important;align-items:stretch!important;overflow:hidden!important}" +
+      ".ger-emb .ie-modal{max-width:1160px!important;max-height:calc(100vh - 12px);display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto auto auto auto minmax(0,1fr);column-gap:16px;padding:10px 14px!important;overflow:hidden}" +
+      ".ger-emb .ie-header,.ger-emb .ie-sub{grid-column:1/-1}.ger-emb .ie-sub{margin-bottom:6px!important}.ger-emb .ie-modal>input[type=text]{grid-column:1;padding:6px 10px!important}" +
+      ".ger-emb .ie-status{grid-column:1}.ger-emb .ie-resultados{grid-column:1;max-height:none!important;min-height:0;overflow:auto!important}" +
+      ".ger-emb .ie-res{padding:5px 10px!important}.ger-emb .ie-detalhe{grid-column:2;grid-row:3/6;overflow:auto;min-height:0;margin:0!important;padding-top:0!important;border-top:0!important}" +
+      ".ger-emb .conf-cad-ov{padding:6px!important}.ger-emb .conf-cad{max-height:calc(100vh - 12px)!important;padding:10px 14px!important}</style>";
     html = html.replace(/<\/head>/i, function (m) { return estilo + m; });
     html = html.replace(/<body[^>]*>/i, function (m) { return m + aviso; });
     html = html.replace(/<\/body>/i, function () { return auto + "</body>"; });
@@ -376,5 +406,5 @@
     instalarFetch(d.xlsx, d.arquivos || {}); // garante a troca também depois da reabertura do documento
     avisarDownload();
   });
-  window.parent.postMessage({ tipo: "termo-pronto", versao: 37 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
+  window.parent.postMessage({ tipo: "termo-pronto", versao: 38 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
 })();
