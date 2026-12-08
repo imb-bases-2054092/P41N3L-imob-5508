@@ -1006,6 +1006,20 @@ details.k-res>summary{cursor:pointer;font-weight:600;color:var(--muted);margin-b
 @media (max-width:1250px){.ind-g>.card{grid-column:span 6}}
 @media (max-width:1250px){.ind-g>.ig-f{grid-column:1/-1}}
 @media (max-width:800px){.ind-g>.card{grid-column:1/-1!important}}
+
+/* ===== v37: ficha do contrato com o gerador dentro (abas do sistema) ===== */
+dialog.ficha-ger{height:calc(100vh - 20px);max-height:none}
+dialog.ficha-ger>form{height:100%;display:flex;flex-direction:column}
+dialog.ficha-ger .dlg-b{flex:1 1 auto;max-height:none!important;min-height:0;gap:8px}
+dialog.ficha-ger .ger-wrap{flex:1 1 auto;min-height:420px;display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+dialog.ficha-ger .ger-wrap[hidden]{display:none}
+dialog.ficha-ger .ger-wrap iframe{flex:1;width:100%;border:0;display:block}
+dialog.ficha-ger .ctt-sit{margin:0}
+.ficha-ger-top{display:flex;align-items:center;gap:8px;font-size:13px;min-height:20px}
+.ficha-nat{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--surface-2)}
+.ficha-nat .cad-box{margin:6px 0}
+.st-g{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.st-pill .seg{align-self:flex-start}.st-pill .seg button{padding:5px 12px}
 </style>
 </head>
 <body>

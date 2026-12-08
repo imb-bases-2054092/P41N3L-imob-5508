@@ -576,7 +576,7 @@ function modal({ titulo, corpo, ok = "Salvar", salvar, extra = "", extraDir = ""
   const d = $("#dlg"), tok = d._mtok = (d._mtok || 0) + 1;
   if (aoFechar) d.addEventListener("close", function fx() { if (d.open || d._mtok !== tok) { if (d._mtok !== tok) d.removeEventListener("close", fx); return; } d.removeEventListener("close", fx); aoFechar(); }); // ignora o "close" atrasado da janela anterior
   d.style.width = xxxl ? "min(1900px, calc(100vw - 20px))" : xxl ? "min(1560px, calc(100vw - 32px))" : xl ? "min(1180px, calc(100vw - 32px))" : largo ? "min(900px, calc(100vw - 32px))" : "";
-  d.classList.toggle("xl", !!xl);
+  d.classList.toggle("xl", !!xl); d.classList.remove("ficha-ger"); d._ger = null;
   d.innerHTML = `<form novalidate>
     <div class="dlg-h"><h2>${esc(titulo)}</h2>${cab ? `<div class="dlg-cab">${cab}</div>` : ""}<button type="button" class="x" data-x aria-label="Fechar">×</button></div>
     <div class="dlg-b">${corpo}<p class="err" data-err></p></div>
@@ -4564,7 +4564,7 @@ function desenharContratos(pg) {
       <input type="search" class="busca-larga" placeholder="Buscar código, nomes, CPF…" value="${esc(busca)}" data-busca="cttBusca">`,
       `${gradeBarra("contratos8")}${prep ? "" : avisosPrep()}${avisosContratos(semFicha, sabado, nPendAtivos)}
       <button class="btn" data-act="ctt-rel-pend" title="Relatório de pendências para imprimir ou salvar em PDF (sábados)">📋 Pendências</button><button class="btn" data-act="ctt-conf-pes" title="Compara as pessoas de todos os contratos (CPF, nome, RG…) para achar erros de um contrato para outro">🔍 Conferir pessoas</button>
-      <button class="btn" data-act="ctt-termo">🔑 Termos</button>${pode.editar() ? `<button class="btn pri" data-act="ctt-gerar">📄 + Contrato</button>` : ""}`,
+      <button class="btn" data-act="ctt-termo">🔑 Termos</button>${pode.editar() ? `<button class="btn" data-act="ger-antigo" title="A página antiga do gerador de contratos (enquanto durar a transição)">🗂 Gerador antigo</button><button class="btn pri" data-act="ctt-gerar">📄 + Contrato</button>` : ""}`,
       [subs.length ? `<div class="chips sub">${subs.map(([k, t, cls]) => chip(k, t, cls, nS(k), subOk === k, "cttSub")).join("")}</div>` : "",
        verPend ? `<div class="chips sub">${chip("", "Todas as pendências", "", listaP.length, !pend, "cttPend")}${PEND_CTT.map(([k, t]) => chip(k, t, "", nP(k), pend === k, "cttPend")).join("")}</div>` : ""])}
     <div class="leg-ct leg-cod leg-l3">Cor do código: <b class="lc-ativo">Ativo</b><b class="lc-elab">Em preparo</b><b class="lc-enc">Encerrado</b><b class="lc-deb">Débito em aberto</b><b class="lc-canc">Cancelado</b></div>
@@ -5018,6 +5018,7 @@ async function acaoSituacao(c, acao, form, d) {
   if (acao === "ligar") { const ok = await ligarContratoImovel(c); return ok ? c.codigo : c.codigo; }
   if (acao === "corrigido" && !c.imovel_id) throw new Error("Escolha o imóvel do contrato (aba Imóvel) antes de marcar como corrigido.");
   if (acao === "finalizar" && !c.imovel_id) throw new Error("Escolha o imóvel do contrato (aba Imóvel) antes de finalizar.");
+  if (acao === "finalizar") { const ff = fichaDe(c); if (!ff._obs_ok && !String(ff.obs || "").trim()) throw new Error("Antes de finalizar, gere as observações: aba Status e observações › 🔄 Gerar Observações (ou ✅ Sem Observações)."); }
   if (acao === "encerrar" && !(await confirmar("Encerrar contrato", `O débito do contrato <b>${esc(c.codigo)}</b> foi resolvido? O contrato passa para <b>ENCERRADO</b> e não muda mais.`, "Encerrar"))) return false;
   if (acao === "finalizar" && !(await confirmar("Finalizar contrato", `O rascunho <b>${esc(c.codigo)}</b> vai ${ehRascunho(c.codigo) ? "receber o próximo número de contrato" : "manter o número"} e ficar <b>CORRIGIR</b>, com a redação em seu nome (<b>${esc(meuQuem())}</b>).`, "Finalizar"))) return false;
   const novo = await rpc("contrato_acao", { p_codigo: c.codigo, p_acao: acao, p_status_imovel: stImv });
@@ -5143,8 +5144,11 @@ async function salvarContrato(form, d, c) {
   if (!imovel_id && (novo || !["ENCERRADO", "CANCELADO", "DÉBITO EM ABERTO", "ATIVO"].includes(c.situacao))) throw new Error("Escolha o imóvel do contrato (aba Imóvel › 🏠 Escolher o imóvel). Contrato só existe para um imóvel cadastrado.");
   if (!novo && c.situacao === "ATIVO" && c.imovel_id && imovel_id !== c.imovel_id) throw new Error("Contrato ativo não troca de imóvel (registre a saída ou cancele).");
   if (!/^L\.\d{2}\.\d{3}$/.test(codigo) && !ehRascunho(codigo)) throw new Error("Código no formato L.26.001 (digite só os números: 26001), ou deixe o número de rascunho.");
-  const ficha = lerFicha(d, c ? fichaDe(c) : {});
-  if (novo) { ficha.situacao = ehRascunho(codigo) ? "RASCUNHO" : "CORRIGIR"; if (!ehRascunho(codigo)) ficha.redacao = meuQuem(); }
+  const gx = d && d._ger ? await d._ger.dados() : null; // v37: a ficha vem do gerador embutido
+  const ficha = lerFicha(d, Object.assign(c ? fichaDe(c) : {}, gx || {}));
+  if (gx) delete ficha._form;
+  // v37: contrato novo começa como RASCUNHO (já com o número); vira CORRIGIR em "✔ Finalizar contrato" (depois de gerar as observações)
+  if (novo) { ficha.situacao = "RASCUNHO"; ficha.redacao = meuQuem(); }
   if (!ficha.end_rua && imovel_id) ficha.end_rua = S.imovelPor[imovel_id].endereco;
   if (imovel_id && (novo || SIT_CADASTRO.includes(c.situacao))) { const cd = cadastroDoImovel(S.imovelPor[imovel_id]); Object.assign(ficha, cd.imv, cd.lcd); }
   const atualizarMapa = false; // v20: ligar ao imóvel é pela barra de situação (🔗 Ligar a um imóvel livre)
@@ -5178,6 +5182,7 @@ async function salvarContrato(form, d, c) {
   }
   // v28: confere as pessoas deste contrato com os outros
   { const i = CTT.findIndex(x => x.codigo === codigo); if (i >= 0) CTT[i] = Object.assign(CTT[i], salvo); else CTT.unshift(salvo); delete (CTT[i >= 0 ? i : 0] || {})._f; setTimeout(() => avisarDivergencias(codigo).catch(() => {}), 600); }
+  if (d) d._sujo = false;
 }
 /* ---------- v28: conferência de pessoas entre contratos (mesmo CPF com nome/RG/etc. diferentes; mesmo nome com CPF diferente) ---------- */
 const PES_CTT = [["lcd1", "Locador 1"], ["lcd2", "Locador 2"], ["lct1", "Locatário 1"], ["lct2", "Locatário 2"], ["fdr1", "Fiador 1"], ["fdr2", "Fiador 2"]];
@@ -5257,10 +5262,19 @@ async function perguntarIntermediacao(locNome) {
   return true;
 }
 // v36: contrato novo é feito na ficha (o gerador virou o "motor" escondido); depois de salvar, a ficha reabre com o botão "Gerar contrato (Word)"
+// v37: a página antiga do gerador continua disponível na transição (contrato novo ou um já existente)
+ACT["ger-antigo"] = async () => {
+  if (!CTT.length) CTT = await fetchAll("contratos", b => b.order("codigo", { ascending: false }));
+  const it = [{ v: "novo", busca: "novo contrato", html: `<b>➕ Contrato novo</b><small class="muted">página em branco, com o próximo número</small>` }].concat(CTT.filter(x => x.situacao !== "CANCELADO").map(x => ({ v: x, busca: [x.codigo, x.locatario, x.endereco].join(" "), html: `<span class="mono esc-cod">${esc(x.codigo)}</span><span class="tag ${SIT_CTT[x.situacao] || "idle"}">${esc(sitTxt(x.situacao))}</span>${tagImv(x.endereco || "")}<small class="muted">${esc(x.locatario || "")}</small>` })));
+  const r = await escolherNaLista("Gerador antigo · escolha o contrato", it, "A página antiga do gerador fica disponível enquanto durar a transição para a ficha do contrato.");
+  if (!r) return; if (r.v === "novo") { if (await perguntarIntermediacao()) abrirTermo("gerador", "", proximoCodigo()); } else abrirTermo("gerador", r.v.codigo);
+};
 ACT["ctt-gerar"] = async () => { if (await perguntarIntermediacao()) ACT["ctt-novo"](); };
 ACT["ctt-novo"] = async (el, prefill) => { try { if (pode.ver("caucao") || pode.ver("contratos")) await carregarCauc(); } catch (e) { console.warn(e); } abrirNovoCtt(prefill); };
-const abrirNovoCtt = prefill => modal({ titulo: "Novo contrato", xl: true, corpo: formContrato(null, prefill), aoAbrir: (f, d) => { ligarFicha(f, d, null);
-    const im = prefill && prefill.imovel; if (im) { f.imovel.value = im.endereco; const ie = $("[data-imv-esc]", d); if (ie) ie.innerHTML = imvEscTag(im); if ($("[data-cad-box]", d)) preencherCadastroCtt(d, im); } },
+const abrirNovoCtt = prefill => modal({ titulo: "Novo contrato", xxl: true, corpo: formContratoGer(null, prefill),
+  extra: `<button type="button" class="btn" data-ger-antigo title="Faz o contrato novo na página antiga do gerador (enquanto durar a transição)">🗂 Gerador antigo</button>`,
+  aoAbrir: (f, d) => { ligarFichaGer(f, d, null, prefill);
+    const ga = $("[data-ger-antigo]", d); if (ga) ga.addEventListener("click", () => { d._sujo = false; d.close(); abrirTermo("gerador", "", proximoCodigo()); }); },
   salvar: async f => { const cod = f.codigo.value.trim(); await salvarContrato(f, $("#dlg"), null); toast("Contrato salvo. Agora já dá para gerar o Word."); render(); setTimeout(() => ACT["ctt-ed"]({ dataset: { id: cod } }), 350); } });
 ACT["ctt-ed"] = async el => {
   const c = CTT.find(x => x.codigo === el.dataset.id); if (!c) return;
@@ -5268,11 +5282,13 @@ ACT["ctt-ed"] = async el => {
   const termos = (pode.editar() ? `<button type="button" class="btn" data-ger-auto="word" title="Grava a ficha e gera o contrato em Word (com o Excel e o .json)">📄 Gerar contrato (Word)</button>` : "") +
     (!ehRascunho(c.codigo) && c.situacao !== "RASCUNHO" ? `<button type="button" class="btn" data-ger-auto="excel" title="Baixa a linha do contrato no Excel (mesmo formato do gerador) para a planilha de controle">⬇ Excel</button><button type="button" class="btn" data-ger-auto="json" title="Baixa o rascunho .json (abre de novo no gerador)">⬇ .json</button>` : "") +
     (c.situacao !== "CANCELADO" ? `<button type="button" class="btn" data-termos-ctt>🔑 Termos ▾</button>` : "");
-  modal({ titulo: "Contrato " + c.codigo + (c.locatario ? " · " + c.locatario : ""), xl: true, corpo: formContrato(c), semOk: !pode.editar(),
-    extra: termos + (pode.admin() ? `<span class="spacer"></span><button type="button" class="btn danger" data-del>Excluir</button>` : ""),
+  const ed = pode.editar(); // v37: quem edita usa a ficha com o gerador embutido; quem só vê, a ficha de leitura
+  modal({ titulo: "Contrato " + c.codigo + (c.locatario ? " · " + c.locatario : ""), xl: !ed, xxl: ed, corpo: ed ? formContratoGer(c) : formContrato(c), semOk: !ed,
+    extra: termos + (ed ? `<button type="button" class="btn" data-ger-antigo title="Abre este contrato na página antiga do gerador (enquanto durar a transição)">🗂 Gerador antigo</button>` : "") + (pode.admin() ? `<span class="spacer"></span><button type="button" class="btn danger" data-del>Excluir</button>` : ""),
     salvar: async f => { await salvarContrato(f, $("#dlg"), c); toast("Salvo."); render(); },
     aoAbrir: (f, d) => {
-      ligarFicha(f, d, c);
+      if (ed) ligarFichaGer(f, d, c); else ligarFicha(f, d, c);
+      const ga = $("[data-ger-antigo]", d); if (ga) ga.addEventListener("click", async () => { if (d._sujo && !(await new Promise(r => r(confirm("Há alterações não salvas nesta ficha. Abrir o gerador antigo mesmo assim (as alterações se perdem)?"))))) return; d._sujo = false; d.close(); abrirTermo("gerador", c.codigo); });
       $$("[data-sit-acao]", d).forEach(b => b.addEventListener("click", async () => {
         b.disabled = true; b.textContent = "⏳ " + b.textContent.replace(/^\S+\s/, "");
         try { await salvarContrato(f, d, c); } catch (e) { b.disabled = false; return toast("Antes, corrija a ficha: " + erroMsg(e), true); }
@@ -5399,7 +5415,7 @@ async function abrirTermo(tipo, codigo, novoCodigo, opts) {
     };
     window.addEventListener("message", ouvir);
     d.addEventListener("close", () => { d.classList.remove("termo-dlg", "ger"); window.removeEventListener("message", ouvir); if (d.dataset.mudou) { delete d.dataset.mudou; if (["contratos", "painel", "imoveis", "caucao"].includes(S.page)) render(); } }, { once: true });
-    fr.src = "termos/abrir.html?v=36";
+    fr.src = "termos/abrir.html?v=37";
   } catch (e) { falha(e); }
 }
 // v34: os arquivos do gerador (Word, Excel e rascunho .json) são baixados pelo sistema, um atrás do outro
@@ -5417,27 +5433,33 @@ let MOTOR_ARQ = null;
 const COD_FICHA = "FICHA.ATUAL";
 async function motorGerador(codigo, modo, opts) {
   opts = opts || {};
+  const { html, arquivos: arq0 } = await motorArquivos(), xlsx = await cadastroXLSX(opts.extra), arquivos = {};
+  for (const n of ["contrato_padrao.docx", "contrato_sem_garantia.docx"]) { if (arq0[n]) arquivos[n] = arq0[n].slice(0); else if (modo === "word") throw new Error(`O modelo "${n}" não está na pasta termos do site.`); }
+  const fr = document.createElement("iframe"); fr.setAttribute("sandbox", "allow-scripts allow-modals"); fr.setAttribute("aria-hidden", "true");
+  return motorRodar(fr, html, xlsx, arquivos, codigo, modo, opts);
+}
+function motorArquivos() {
   if (!MOTOR_ARQ) MOTOR_ARQ = (async () => {
     const resp = await fetch(TERMOS.gerador[1], { cache: "no-cache" }); if (!resp.ok) throw new Error("Arquivo não encontrado no site: " + TERMOS.gerador[1]);
     const html = await resp.text(), arquivos = {};
     for (const n of ["contrato_padrao.docx", "contrato_sem_garantia.docx"]) { const m = await fetch("termos/" + n, { cache: "no-cache" }).catch(() => null); if (m && m.ok) arquivos[n] = await m.arrayBuffer(); }
     return { html, arquivos };
   })().catch(e => { MOTOR_ARQ = null; throw e; });
-  const { html, arquivos: arq0 } = await MOTOR_ARQ, xlsx = await cadastroXLSX(opts.extra), arquivos = {};
-  for (const n of ["contrato_padrao.docx", "contrato_sem_garantia.docx"]) { if (arq0[n]) arquivos[n] = arq0[n].slice(0); else if (modo === "word") throw new Error(`O modelo "${n}" não está na pasta termos do site.`); }
-  const fr = document.createElement("iframe"); fr.setAttribute("sandbox", "allow-scripts allow-modals"); fr.setAttribute("aria-hidden", "true");
+  return MOTOR_ARQ;
+}
+function motorRodar(fr, html, xlsx, arquivos, codigo, modo, opts) {
   fr.style.cssText = "position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0;opacity:0;pointer-events:none";
   document.body.appendChild(fr);
   return new Promise((res, rej) => {
     const fim = () => { clearTimeout(t); window.removeEventListener("message", ouvir); setTimeout(() => fr.remove(), 100); };
-    const t = setTimeout(() => { fim(); rej(new Error("O gerador não respondeu. Confira se o site está com os arquivos da v36 (pasta termos) e aperte Ctrl+F5.")); }, 90000);
+    const t = setTimeout(() => { fim(); rej(new Error("O gerador não respondeu. Confira se o site está com os arquivos da v37 (pasta termos) e aperte Ctrl+F5.")); }, 90000);
     const ouvir = ev => { if (ev.source !== fr.contentWindow || !ev.data) return; const m = ev.data;
-      if (m.tipo === "termo-pronto" && !(m.versao >= 36)) { fim(); rej(new Error("O arquivo termos/abrir.js do site está desatualizado. Troque-o pelo da v36 e aperte Ctrl+F5.")); return; }
+      if (m.tipo === "termo-pronto" && !(m.versao >= 36)) { fim(); rej(new Error("O arquivo termos/abrir.js do site está desatualizado. Troque-o pelo da v37 e aperte Ctrl+F5.")); return; }
       if (m.tipo === "termo-pronto") fr.contentWindow.postMessage({ tipo: "termo", html, xlsx, arquivos, codigo, novoCodigo: codigo, form: null, rascunho: "", auto: modo, impCampos: opts.impCampos || null }, "*");
       if (m.tipo === "gerador-quer-arquivo" && opts.imp) { const b = opts.imp.buf.slice(0); fr.contentWindow.postMessage({ tipo: "imp-arquivo", nome: opts.imp.nome, buf: b }, "*", [b]); }
       if (m.tipo === "baixar" && m.buf) baixarDoGerador(m.nome, m.buf, m.tipoMime);
       if (m.tipo === "gerador-auto-ok") FILA_BX.then(() => { fim(); res(m); }); };
-    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=36";
+    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=37";
   });
 }
 // de qual aba da ficha é cada campo que o gerador pede
@@ -5446,6 +5468,27 @@ const txtPend = l => l.replace(/clique em "Gerar Observações" antes de continu
 // botões da ficha do contrato: grava a ficha e gera (Word = Word + Excel + .json; ou só o Excel / só o .json)
 async function gerarDaFicha(b, f, d, c, modo) {
   if (b.disabled) return; const t0 = b.innerHTML; b.disabled = true; b.innerHTML = "⏳ Gerando…";
+  if (d._ger) { // v37: o gerador já está aberto dentro da ficha
+    const g = d._ger;
+    try {
+      if (modo !== "word") { await g.pronto; g.enviar({ tipo: "acao", acao: modo === "excel" ? "excel" : "rascunho-json" }); setTimeout(() => { b.disabled = false; b.innerHTML = t0; }, 1500); return; }
+      try { await salvarContrato(f, d, c); } catch (e) { b.disabled = false; b.innerHTML = t0; return toast("Antes, corrija a ficha: " + erroMsg(e), true); }
+      const pend = (g.est && g.est.pend) || [];
+      if (pend.length) {
+        b.disabled = false; b.innerHTML = t0;
+        const nomeAba = k => (ABAS_CTT.find(x => x[0] === k) || [k, k])[1], grupos = {};
+        pend.forEach(x => (grupos[x.aba || "ctt"] = grupos[x.aba || "ctt"] || []).push(txtPend(x.label)));
+        const cadTrava = k => (k === "lcd" || k === "imv") && $(`[data-cad-abrir="${k}"]`, d);
+        const p = pop(b, `<b>Faltam ${pend.length} campo(s) para gerar o contrato</b><div class="hint" style="margin:4px 0 6px">A ficha foi salva. Complete o que falta e gere de novo.</div><div style="max-height:50vh;overflow:auto">` +
+          Object.entries(grupos).map(([k, ls]) => `<div style="margin-top:6px"><button type="button" class="chip on" data-ir-ger="${k}">${cadTrava(k) ? (k === "lcd" ? "✎ Corrigir no cadastro do locador ›" : "✎ Corrigir no cadastro do imóvel ›") : esc(nomeAba(k)) + " ›"}</button><ul style="margin:4px 0 0 18px;padding:0">${ls.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>`).join("") + "</div>", 420);
+        $$("[data-ir-ger]", p).forEach(x => x.addEventListener("click", () => { const k = x.dataset.irGer; fecharPop(); const cb = cadTrava(k); if (cb) cb.click(); else if (d._mostrarAba) d._mostrarAba(k); }));
+        return;
+      }
+      b.dataset.t0 = t0; b.innerHTML = "⏳ Gerando o Word…"; g.enviar({ tipo: "acao", acao: "word" });
+      setTimeout(() => { if (b.disabled) { b.disabled = false; b.innerHTML = t0; } }, 30000);
+    } catch (e) { b.disabled = false; b.innerHTML = t0; falha(e); }
+    return;
+  }
   try {
     if (pode.editar() && modo === "word") { try { await salvarContrato(f, d, c); } catch (e) { return toast("Antes, corrija a ficha: " + erroMsg(e), true); } }
     const r = await motorGerador(c.codigo, modo);
@@ -5595,6 +5638,163 @@ function ligarFerramentasFicha(form, d, c) {
   d.addEventListener("input", e => { if (e.target.matches("[data-f]") && e.isTrusted) agendar(2500); });
   d._conferir = () => agendar(300);
   agendar(500);
+}
+/* ---------- v37: ficha do contrato = abas do sistema + as perguntas do gerador (o gerador roda dentro da ficha) ----------
+   Imóvel e locadores vêm do cadastro (travados); o resto é o gerador de sempre: pills, datas digitadas viram extenso,
+   prazo pelo tipo (residencial 30; comercial 30 ou 60), testemunhas em 1 clique, "Gerar Observações", Buscar no Cadastro e Import Especial. */
+const ABAS_CTT = [["imp", "📥 Importar"], ["imv", "Imóvel"], ["lcd", "Locadores"], ["ctt", "Contrato"], ["lct", "Locatários"], ["gar", "Garantia"], ["fdr", "Fiadores"], ["out", "Testemunhas e cláusulas"], ["st", "Status e observações"]];
+const ST_NOVO = { st_ass_lcd: "NÃO", st_ass_lct: "NÃO", st_scan: "NÃO", st_cpfl: "NÃO", st_condominio: "", st_brimob: "NÃO" };
+function resumoCttHTML(c, f, im, dis) {
+  const lct = nomesCtt(c, "lct"), fdr = nomesCtt(c, "fdr"), ir = k => `data-ir-aba="${k}" role="button" tabindex="0"`;
+  const linha = (t, k, html) => `<div class="res-l"><span class="res-t">${t}</span><div class="res-v">${html || `<span class="muted">—</span>`}<button type="button" class="btn sm" ${ir(k)}>dados completos ›</button></div></div>`;
+  return `<div class="res-2col"><div class="ctt-res">
+      ${linha("Imóvel", "imv", tagImv(im ? im.endereco : f.end_rua, endImovelFicha(f, c)) + (im ? ` <small class="muted">${esc((STATUS_IMV[im.status] || [im.status])[0])}</small>` : ""))}
+      ${linha("Locadores", "lcd", tagsLoc(locadoresDoCtt(c)))}
+      ${linha("Locatários", "lct", tagPes(lct.length ? lct : [c.locatario], "etq-lct"))}
+      ${garDe(c) === "caucao" ? linha("Caução", "gar", f.caucao_valor ? `<b>R$ ${esc(f.caucao_valor)}</b> ${f.caucao_conta ? `<small class="muted">${esc(f.caucao_conta)}</small>` : ""}` : "") : linha("Fiadores", "fdr", tagPes(fdr, "etq-fdr"))}
+      <div class="res-l"><span class="res-t">Contrato</span><div class="res-v">${tagCtt(c.codigo)} · ${esc(f.garantia || "")} · aluguel <b>${f.valor ? "R$ " + esc(f.valor) : "—"}</b> · ${esc(f.inicio || "?")} a ${esc(f.termino || "?")}${f.dia_venc ? " · dia " + esc(String(f.dia_venc).split(" (")[0]) : ""}<button type="button" class="btn sm" ${ir("ctt")}>dados completos ›</button></div></div></div>
+      <div class="res-dir"><div class="res-t">Observações</div>${obsLinhas(f.obs).length ? `<ul class="obs-lista">${obsLinhas(f.obs).map(o => `<li>${esc(o)}</li>`).join("")}</ul>` : `<p class="muted">Sem observações.</p>`}${dis ? "" : `<button type="button" class="btn sm" ${ir("st")}>editar observações ›</button>`}</div></div>`;
+}
+function formContratoGer(c, prefill) {
+  const novo = !c, f = c ? fichaDe(c) : Object.assign({}, ST_NOVO, (prefill && prefill.ficha) || {});
+  const im = c && c.imovel_id ? S.imovelPor[c.imovel_id] : (prefill && prefill.imovel) || null;
+  const usaCad = novo || SIT_CADASTRO.includes(c.situacao);
+  const travaImv = c && c.situacao === "ATIVO";
+  const cadBox = q2 => usaCad ? `<div class="box trava cad-box" data-cad-box="${q2}">${cadBoxHTML(im, q2)}</div>` : "";
+  const stOps = novo ? ["NÃO", "N/A"] : OPC.st;
+  const stPill = k => { const v = f[k] == null ? "" : String(f[k]); return `<div class="fl st-pill"><span>${esc(CPK[k].t)}</span><input type="hidden" data-f="${k}" value="${esc(v)}"><div class="seg">${stOps.concat(v && !stOps.includes(v) ? [v] : []).map(o => `<button type="button" class="${v === o ? "on" : ""}" data-st-k="${k}" data-st-v="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>`; };
+  const quem = (t, v) => `<div class="fl"><span>${t}</span><div class="fl-ro"><b>${esc(v || "—")}</b></div></div>`;
+  let caucHTML = "";
+  if (CAUC.contas.length) {
+    const vig = c && CAUC.vigPorCtt[c.codigo], conta = vig && CAUC.contas.find(x => x.id === vig.conta_id);
+    caucHTML = `<div class="fl" data-cauc-wrap hidden>` + (vig ? `<span>Conta da caução (sistema)</span><div class="box">✔ Vinculada: <b>${esc(contaCaucTxt(conta))}</b> · ${brl(vig.valor_entrada)} desde ${dt(vig.data_entrada)}<br><span class="hint">Para devolver ou trocar, use Contas caução.</span></div>`
+      : `<span>Conta da caução no sistema (escolha uma conta livre)</span><select data-cauc-sel>${opt("", "— não vinculada —", !(c && caucDireto(c)))}
+          <optgroup label="Conta caução livre">${CAUC.contas.filter(x => estadoCauc(x) === "livre").map(x => opt(x.id, contaCaucTxt(x), false)).join("")}</optgroup>
+          <optgroup label="Somada a uma conta já ocupada (mesmo locatário)">${CAUC.contas.filter(x => ["ocup", "baixa"].includes(estadoCauc(x))).map(x => opt("s:" + x.id, contaCaucTxt(x) + " — hoje: " + ((CAUC.vig[x.id] || {}).locatario || ""), false)).join("")}</optgroup>
+          <optgroup label="Sem conta">${opt("direto", "Paga direto ao proprietário", !!(c && caucDireto(c)))}</optgroup></select><span class="hint">Ao escolher, o banco e a conta vão para o contrato.</span>`) + `</div>`;
+  }
+  const nat = {
+    imv: `<div class="fl"><span>Imóvel do contrato * <small class="muted">(sempre um imóvel cadastrado; o contrato só fica Ativo quando ele estiver Livre)</small></span>
+        <input type="hidden" name="imovel" value="${esc(im ? im.endereco : "")}"><div class="imv-esc" data-imv-esc>${im ? imvEscTag(im) : `<span class="muted">nenhum imóvel escolhido</span>`}${travaImv ? "" : ` <button type="button" class="btn sm${im ? "" : " pri"}" data-escolher-imv>${im ? "trocar" : "🏠 Escolher o imóvel"}</button>`}</div></div>${cadBox("imv")}`,
+    lcd: usaCad ? `${cadBox("lcd")}<div class="hint">Os locadores <b>não se digitam no contrato</b>: vêm do cadastro do locador do imóvel escolhido (aba Imóvel, ou 📥 Importar › Buscar no Cadastro).
+        ${im ? `<button type="button" class="btn sm" data-cad-puxar>⟳ Atualizar com o cadastro</button>` : ""}</div>` : "",
+    ctt: `<div class="ficha-g"><label class="fl"><span>Nº do contrato</span><input name="codigo" value="${esc(c ? c.codigo : (prefill && prefill.codigo) || proximoCodigo())}" placeholder="L.26.001" ${novo ? "" : "disabled"}></label>
+        <label class="fl largo"><span>Pasta do contrato no Google Drive (link)</span><input name="pasta" value="${esc(c ? c.pasta_url || "" : "")}" placeholder="https://drive.google.com/drive/folders/…  (copie o link da pasta no Drive)"></label></div>`,
+    gar: caucHTML,
+    st: `<fieldset class="ficha-b"><legend>Status do contrato</legend><div class="ficha-g st-g">${ST_K.map(stPill).join("")}
+        ${quem("Redação", novo ? meuQuem() : f.redacao)}${quem("Correção", novo ? "" : f.correcao)}</div>
+        ${novo ? `<p class="hint">Contrato novo: cada item começa como <b>NÃO</b> (condomínio em branco: escolha NÃO ou N/A). A redação fica com quem cria; a correção é marcada depois, em "✔ Corrigido".</p>` : ""}</fieldset>`
+  };
+  const abas = (c ? [["res", "Resumo"]] : []).concat(ABAS_CTT);
+  return `${barraSituacao(c, "")}<div class="ficha-ger-top"><span class="ficha-pend" data-pend-st><span class="muted">⏳ abrindo o gerador…</span></span></div>
+    <div class="abas ficha-abas">${abas.map(([k, t]) => `<button type="button" class="aba" data-aba="${k}"${k === "fdr" ? " hidden" : ""}>${t}</button>`).join("")}</div>
+    ${c ? `<div class="ficha-sec" data-sec="res" hidden>${resumoCttHTML(c, f, im, "")}</div>` : ""}
+    ${Object.entries(nat).map(([k, h]) => h ? `<div class="ficha-nat" data-nat="${k}" hidden>${h}</div>` : "").join("")}
+    <div class="ger-wrap"><iframe title="Gerador de contratos" sandbox="allow-scripts allow-modals allow-downloads"></iframe></div>`;
+}
+function montarGerFicha(form, d, c, prefill, usaCad) {
+  const fr = $(".ger-wrap iframe", d), g = { fr, est: null, seq: 0, esp: {}, aba: "" };
+  let okPronto; g.pronto = new Promise(r => (okPronto = r));
+  d._ger = g;
+  g.enviar = o => { try { fr.contentWindow.postMessage(o, "*"); } catch (e) {} };
+  g.pedir = () => new Promise((res, rej) => { const id = ++g.seq; g.esp[id] = res; g.enviar({ tipo: "ger-pedir", id });
+    setTimeout(() => { if (g.esp[id]) { delete g.esp[id]; rej(new Error("O gerador não respondeu. Feche a ficha e abra de novo.")); } }, 20000); });
+  g.dados = async () => {
+    await Promise.race([g.pronto, new Promise((_, rej) => setTimeout(() => rej(new Error("O gerador ainda está carregando: espere um instante e tente de novo.")), 30000))]);
+    const r = await g.pedir(); if (r.erro || !r.linha) throw new Error("Gerador: " + (r.erro || "sem dados")); if (r.estado) g.est = r.estado;
+    const f = fichaDaLinha(r.linha); f._obs_ok = g.est && g.est.ok && g.est.ok.st ? "1" : ""; return f;
+  };
+  g.linhaDe = x => CP.map(cp => cp.k === "codigo" ? "" : String(x[cp.k] || ""));
+  g.cadDe = im => { const cd = cadastroDoImovel(im); return g.linhaDe(Object.assign({}, cd.imv, cd.lcd)); };
+  g.cad = im => { if (im && usaCad) g.enviar({ tipo: "ger-cad", row: g.cadDe(im), travar: { imv: true, lcd: true } }); };
+  g.campos = async campos => { await g.pronto; g.enviar({ tipo: "ger-campos", campos }); };
+  const st = () => $("[data-pend-st]", d);
+  const carregar = async () => {
+    try {
+      const { html, arquivos: a0 } = await motorArquivos(), arquivos = {};
+      Object.keys(a0).forEach(n => (arquivos[n] = a0[n].slice(0)));
+      if (!arquivos["contrato_padrao.docx"]) toast('O modelo "contrato_padrao.docx" não está na pasta termos do site: o Word não vai sair até ele ser enviado.', true);
+      const temp = (!c && prefill && prefill.ficha) || (c && c.situacao === "CANCELADO") ? { codigo: COD_FICHA, ficha: c ? fichaDe(c) : prefill.ficha } : null;
+      const xlsx = await cadastroXLSX(temp);
+      const rasc = c && c.situacao === "RASCUNHO" && c.ficha && c.ficha._form ? c.ficha._form : null;
+      const cid = c ? c.codigo : (form.codigo ? form.codigo.value.trim() : "");
+      const im = imovelPorEndereco(form.imovel.value);
+      g.enviar({ tipo: "termo", html, xlsx, arquivos, codigo: temp ? COD_FICHA : c ? c.codigo : "", novoCodigo: cid, form: rasc, rascunho: rasc ? c.codigo : "",
+        embed: true, embedNovo: !c, testPadrao: !c || (PREPARO.includes(c.situacao) && !fichaDe(c).test1_nome), cid, aba: g.aba && g.aba !== "res" ? g.aba : "imv", travar: usaCad ? { imv: true, lcd: true, livre: !im } : null, cadRow: usaCad && im ? g.cadDe(im) : null });
+    } catch (e) { const x = st(); if (x) x.innerHTML = `<span class="neg">Não consegui abrir o gerador: ${esc(erroMsg(e))}</span>`; }
+  };
+  const ouvir = ev => {
+    if (ev.source !== fr.contentWindow || !ev.data) return; const m = ev.data;
+    if (m.tipo === "termo-pronto") { if (!(m.versao >= 37)) { const x = st(); if (x) x.innerHTML = `<span class="neg">O arquivo termos/abrir.js do site está desatualizado: troque pelo da v37 e aperte Ctrl+F5.</span>`; return; } carregar(); }
+    if (m.tipo === "gerador-sujo") d._sujo = true;
+    if (m.tipo === "ger-estado") { const pri = !g.est; g.est = m.estado; if (pri) okPronto(); if (g.aoEstado) g.aoEstado(m.estado); }
+    if (m.tipo === "ger-resp" && g.esp[m.id]) { const fn = g.esp[m.id]; delete g.esp[m.id]; fn(m); }
+    if (m.tipo === "baixar" && m.buf) { baixarDoGerador(m.nome, m.buf, m.tipoMime); if (/\.docx$/i.test(m.nome || "")) { toast("Contrato gerado: " + m.nome); const b = $("[data-ger-auto=word]", d); if (b) { b.disabled = false; b.innerHTML = b.dataset.t0 || b.innerHTML; } } }
+  };
+  window.addEventListener("message", ouvir);
+  d.addEventListener("close", () => { window.removeEventListener("message", ouvir); d.classList.remove("ficha-ger"); if (d._ger === g) d._ger = null; }, { once: true });
+  fr.src = "termos/abrir.html?v=37";
+  return g;
+}
+function ligarFichaGer(form, d, c, prefill) {
+  d.classList.add("ficha-ger"); d._avisa = true; d._sujo = false;
+  form.addEventListener("input", () => (d._sujo = true)); form.addEventListener("change", () => (d._sujo = true));
+  const usaCad = !c || SIT_CADASTRO.includes(c.situacao);
+  const g = montarGerFicha(form, d, c, prefill, usaCad);
+  const mostrar = k => {
+    g.aba = k;
+    $$(".ficha-abas .aba", d).forEach(x => x.classList.toggle("on", x.dataset.aba === k));
+    $$("[data-nat]", d).forEach(x => (x.hidden = x.dataset.nat !== k));
+    const r = $("[data-sec=res]", d); if (r) r.hidden = k !== "res";
+    $(".ger-wrap", d).hidden = k === "res";
+    if (k !== "res") g.enviar({ tipo: "ger-aba", aba: k });
+    if (g.est) g.aoEstado(g.est);
+  };
+  d._mostrarAba = mostrar;
+  $$(".ficha-abas .aba", d).forEach(b => b.addEventListener("click", () => mostrar(b.dataset.aba)));
+  $$("[data-ir-aba]", d).forEach(b => b.addEventListener("click", () => mostrar(b.dataset.irAba)));
+  mostrar(c ? "res" : "imv");
+  if (form.codigo && !form.codigo.disabled) mascaraContrato(form.codigo);
+  // imóvel do contrato: escolhido na lista; imóvel e locadores vêm do cadastro para o gerador (travados)
+  const setImovel = (im, avisar) => {
+    form.imovel.value = im.endereco;
+    const ie = $("[data-imv-esc]", d); if (ie) ie.innerHTML = imvEscTag(im) + ` <button type="button" class="btn sm" data-escolher-imv>trocar</button>`;
+    $$("[data-cad-box]", d).forEach(b => (b.innerHTML = cadBoxHTML(im, b.dataset.cadBox)));
+    const nl = $("[data-nat=lcd] .hint", d); if (nl && !$("[data-cad-puxar]", nl)) nl.insertAdjacentHTML("beforeend", ` <button type="button" class="btn sm" data-cad-puxar>⟳ Atualizar com o cadastro</button>`);
+    g.cad(im); d._sujo = true;
+    if (avisar && im.status !== "LVR") toast(`Atenção: ${rotuloImvDe(im)} está ${(STATUS_IMV[im.status] || [im.status])[0]}. O contrato pode ficar pronto, mas só fica Ativo quando o imóvel estiver Livre.`, true);
+  };
+  d.addEventListener("click", async e => {
+    const bi = e.target.closest("[data-escolher-imv]");
+    if (bi) { const lista = S.imoveis.slice().sort((a, b) => (a.status === "INTV") - (b.status === "INTV") || COLL.compare(rotuloImvDe(a), rotuloImvDe(b))); const im = await escolherImovelInline(bi, lista); if (im) setImovel(im, true); return; }
+    if (e.target.closest("[data-cad-puxar]")) { const im = imovelPorEndereco(form.imovel.value); if (!im) return; try { await recarregarLocadores(); } catch (x) {} g.cad(im); $$("[data-cad-box]", d).forEach(b => (b.innerHTML = cadBoxHTML(im, b.dataset.cadBox))); toast("Locadores e imóvel atualizados com o cadastro."); return; }
+    const sp = e.target.closest("[data-st-k]");
+    if (sp) { const k = sp.dataset.stK, inp = $(`[data-f="${k}"]`, d); inp.value = inp.value === sp.dataset.stV ? "" : sp.dataset.stV; $$(`[data-st-k="${k}"]`, d).forEach(x => x.classList.toggle("on", x.dataset.stV === inp.value)); d._sujo = true; return; }
+    const ca = e.target.closest("[data-cad-abrir]"); if (!ca) return;
+    const im = imovelPorEndereco(form.imovel.value); if (!im) return;
+    try { await salvarContrato(form, d, c); } catch (er) { return toast("Para abrir o cadastro, o contrato é salvo antes. Corrija: " + erroMsg(er), true); }
+    d._sujo = false; d.close(); render();
+    if (ca.dataset.cadAbrir === "imv") setTimeout(() => { ACT["imv-ed"]({ dataset: { id: im.id } }); setTimeout(() => { const a = $('.imv-abas [data-aba="imv"]'); if (a) a.click(); }, 400); }, 300);
+    else { if (!S.locadores) await recarregarLocadores(); const l = locResolve(im.locador); if (l) setTimeout(() => { ACT["loc-ed"]({ dataset: { id: l.id } }); setTimeout(() => { const a = $('.ficha-abas [data-aba="pessoas"]'); if (a) a.click(); }, 300); }, 300); }
+  });
+  // conta caução do sistema: o texto da conta vai para o gerador (banco + conta)
+  const selC = $("[data-cauc-sel]", d);
+  if (selC) selC.addEventListener("change", () => { const x = CAUC.contas.find(y => y.id === selC.value.replace(/^s:/, "")); const txt = selC.value === "direto" ? "Paga diretamente ao proprietário" : x ? contaCaucTxt(x) : "";
+    if (txt) g.enviar({ tipo: "ger-set", row: g.linhaDe({ garantia: "CAUÇÃO", caucao_conta: txt }), re: "^caucao_(banco|conta)$" }); d._sujo = true; });
+  // o que o gerador diz: abas completas (✓), o que falta em cada uma, fiadores só com garantia Fiador
+  g.aoEstado = e => {
+    const fia = e.garantia === "FIADOR", n = (e.pend || []).length;
+    $$(".ficha-abas .aba", d).forEach(a => { const k = a.dataset.aba; if (k === "res" || k === "imp") return;
+      if (k === "fdr") a.hidden = !fia;
+      const f2 = (e.porAba || {})[k] || 0, ok = !f2 && !!(e.ok || {})[k];
+      a.classList.toggle("aba-ok", ok); a.classList.toggle("aba-falta", !!f2); a.dataset.n = f2 || ""; });
+    if (g.aba === "fdr" && !fia) mostrar("gar");
+    const cw = $("[data-cauc-wrap]", d); if (cw) cw.hidden = !/CAU/.test(e.garantia || "");
+    const x = st(); if (x) x.innerHTML = n ? `<span class="neg">⚠ Faltam ${n} campo(s) para gerar o contrato</span> <span class="muted">— veja as abas em vermelho</span>` : `<span class="pos">✅ Tudo pronto para gerar o contrato</span>`;
+    // imóvel escolhido pelo "Buscar no Cadastro" do gerador: liga ao imóvel do sistema
+    if (!form.imovel.value && e.imvRua) { const im2 = S.imoveis.find(i => norm(i.endereco).trim() === norm(e.imvRua).trim()) || S.imoveis.find(i => norm((i.ficha || {}).end_rua || "").trim() === norm(e.imvRua).trim()); if (im2) setImovel(im2, false); }
+  };
+  const st = () => $("[data-pend-st]", d);
 }
 const fichaDaLinha = linha => { const novos = {}; CP.forEach((cp, i) => { if (i && linha && i < linha.length) { const v = String(linha[i] == null ? "" : linha[i]).trim(); novos[cp.k] = v === "---" ? "" : v; } }); return novos; };
 // "Salvar no sistema" do gerador: a linha que ia para o Excel vira a ficha do contrato
@@ -11342,7 +11542,7 @@ async function contratoDoCadastro(x) {
     // v36: abre a ficha do contrato novo e importa os dados do cadastro recebido (antes abria a página do gerador)
     await ACT["ctt-ed"]({ dataset: { id: nome.cod } });
     const campos = camposFormInterno(x);
-    setTimeout(() => { const d = $("#dlg"), b = d && $("[data-imp-bt]", d); if (b) importarArquivoFicha(b, $("form", d), d, CTT.find(c => c.codigo === nome.cod), null, campos); }, 500);
+    setTimeout(() => { const d = $("#dlg"); if (d && d._ger) d._ger.campos(campos); }, 300);
   } catch (e) { falha(e); }
 }
 // v26: formulário interno gerado direto (o mesmo modelo de antes, sem abrir a página): dados, nº do contrato,
@@ -11380,7 +11580,7 @@ async function gerarPdfFormInterno(dados) {
       if (m.tipo === "termo-pronto" && !(m.versao >= 26)) { fim(); rej(new Error("O arquivo termos/abrir.js do site está desatualizado (ou o navegador guardou o antigo). Troque-o no GitHub pelo da v27 e aperte Ctrl+F5.")); return; }
       if (m.tipo === "termo-pronto") fr.contentWindow.postMessage({ tipo: "termo", html, xlsx, arquivos, codigo: "", novoCodigo: "", dados, gerarPdf: true }, "*");
       if (m.tipo === "termo-pdf") { fim(); if (m.erro) rej(new Error("Formulário interno: " + m.erro)); else res(m.buf); } };
-    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=36";
+    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=37";
   });
 }
 // planilhas montadas uma vez (valem 5 minutos) — deixa o formulário interno rápido
@@ -11504,7 +11704,7 @@ ACT["site-importar"] = () => {
 PAGES.termos = async pg => {
   const grupo = (tit, itens) => `<h2 class="cfg-t">${tit}</h2><div class="tm-cards">${itens.map(x => `<button type="button" class="tm-card" data-act="termo-pg" data-k="${x.k}"><span class="tm-ic">${x.ic}</span><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></button>`).join("")}</div>`;
   pg.innerHTML = `<div class="grid"><p class="hint">Escolha o termo e depois clique no contrato, locatário, devedor ou venda (a lista mostra só quem se encaixa).</p>
-    ${pode.ver("contratos") || pode.ver("imoveis") ? grupo("Locação", (pode.editar() ? [{ ic: "📝", k: "doc:gerador", t: "Contrato de locação (Word)", d: "gerador de contratos: novo ou de um contrato existente" }, { ic: "🤝", k: "doc:intermediacao", t: "Contrato de intermediação (Word)", d: "com o locador, para todos os imóveis dele" }] : []).concat(TERMOS_CTT.map(x => Object.assign({}, x, { k: "ctt:" + x.k })))) : ""}
+    ${pode.ver("contratos") || pode.ver("imoveis") ? grupo("Locação", (pode.editar() ? [{ ic: "📝", k: "doc:gerador", t: "Contrato de locação (Word)", d: "ficha do contrato: novo ou de um contrato existente" }, { ic: "🗂", k: "doc:gerantigo", t: "Gerador antigo (página)", d: "a página antiga do gerador de contratos, enquanto durar a transição" }, { ic: "🤝", k: "doc:intermediacao", t: "Contrato de intermediação (Word)", d: "com o locador, para todos os imóveis dele" }] : []).concat(TERMOS_CTT.map(x => Object.assign({}, x, { k: "ctt:" + x.k })))) : ""}
     ${pode.ver("atrasados") || pode.ver("devedores") ? grupo("Cobrança", TERMOS_COB_IC.map(x => Object.assign({}, x, { k: "cob:" + x.k }))) : ""}
     ${pode.ver("vendas") ? grupo("Vendas", TERMOS_VEN.filter(x => x.k !== "renuncia" || !(pode.ver("contratos") || pode.ver("imoveis"))).map(x => Object.assign({}, x, { k: "ven:" + x.k }))) : ""}</div>`;
 };
@@ -11513,6 +11713,7 @@ const FILTRO_TERMO = { entrega: c => c.situacao === "ATIVO", moradia: c => c.sit
 ACT["termo-pg"] = async el => {
   const [g, k] = el.dataset.k.split(":");
   if (g === "doc" && k === "intermediacao") { const l = await escolherLocadorInt(); if (l) gerarIntermediacao(l).catch(falha); return; }
+  if (g === "doc" && k === "gerantigo") return ACT["ger-antigo"]();
   if (g === "doc" && k === "gerador") {
     if (!CTT.length) CTT = await fetchAll("contratos", b => b.order("codigo", { ascending: false }));
     const it = [{ v: "novo", busca: "novo contrato", html: `<span class="esc-cod">➕</span><b>Novo contrato</b><small class="muted">próximo número: ${esc(proximoCodigo())}</small>` }]
