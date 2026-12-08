@@ -55,6 +55,7 @@
       if (e.source !== parent || !e.data) return;
       var d = e.data;
       if (d.tipo === "aviso") { if (typeof mostrarToast === "function") mostrarToast(d.texto); else alert(d.texto); }
+      if (d.tipo === "imp-arquivo" && gerador && window.__impAqui) { window.__impAqui(d); return; } // v36: arquivo escolhido na ficha do contrato
       if (d.tipo !== "acao" || !gerador) return;
       if (d.acao === "rascunho-json") salvarProgresso();
       if (d.acao === "limpar") limparTudo();
@@ -119,6 +120,10 @@
     }
     function ir() {
       if (gerador) {
+        // v36: telefone, e-mail, UC (CPFL) e RGI (Sabesp) não entram no texto do contrato: deixam de ser obrigatórios para gerar
+        try { if (typeof obterCamposObrigatorios === "function" && !obterCamposObrigatorios.__v36) { var oco = obterCamposObrigatorios;
+          window.obterCamposObrigatorios = function () { return oco.apply(this, arguments).filter(function (c) { return !/_(tel|email)$|^imv_(uc|rgi)$/.test(c.id); }); };
+          window.obterCamposObrigatorios.__v36 = true; } } catch (x) {}
         var cid = document.getElementById("contractId");
         if (P.form && typeof aplicarDadosFormulario === "function") { try { aplicarDadosFormulario(P.form); } catch (x) {} if (cid) cid.value = P.novo || ""; }
         else if (P.campos && typeof mapearCamposAcroForm === "function") { // v25: "Fazer contrato" a partir do cadastro recebido
@@ -141,6 +146,20 @@
                   }, function (x) { msg({ tipo: "gerador-auto-ok", achou: true, erro: String((x && x.message) || x) }); });
                   return;
                 }
+                if (P.auto === "pend") { // v36: só confere o que falta (as abas da ficha ficam verdes)
+                  var pl = (typeof calcularPendencias === "function" ? calcularPendencias() : []).map(function (p) { return { id: p.id, label: p.label }; });
+                  msg({ tipo: "gerador-auto-ok", achou: !!it, pend: pl }); return;
+                }
+                if (P.auto === "importar") { // v36: importar arquivo (.json, .xlsx, .pdf, .docx) ou cadastro recebido para a ficha do contrato
+                  var antes = buildDataRow(), sti = document.getElementById("status_import_arquivo");
+                  var depois = function () { setTimeout(function () { var l = null, er = ""; try { l = buildDataRow(); } catch (x) { er = String((x && x.message) || x); }
+                    msg({ tipo: "gerador-auto-ok", achou: !!it, antes: antes, linha: l, status: sti ? sti.textContent.trim() : "", erro: er }); }, 1200); };
+                  if (P.impCampos && typeof mapearCamposAcroForm === "function") { try { var dc0 = mapearCamposAcroForm(P.impCampos, ""); aplicarDadosFormulario(dc0); if (typeof reformatarCamposImportados === "function") reformatarCamposImportados(dc0); } catch (x) {} depois(); return; }
+                  window.__impAqui = function (d) { window.__impAqui = null;
+                    var arq = new File([d.buf], d.nome || "arquivo"), ev = { target: { files: [arq], value: "" } };
+                    Promise.resolve(importarArquivo(ev)).then(depois, depois); };
+                  msg({ tipo: "gerador-quer-arquivo" }); return;
+                }
                 if (/json/.test(P.auto)) salvarProgresso();
                 if (/excel/.test(P.auto)) { var v0 = window.validarAntesDeGerar; window.validarAntesDeGerar = function () { return true; }; try { gerarExcel(); } finally { window.validarAntesDeGerar = v0; } }
                 setTimeout(function () { msg({ tipo: "gerador-auto-ok", achou: !!it }); }, 1500); // dá tempo de os arquivos chegarem ao sistema
@@ -157,7 +176,10 @@
           ".sidebar-rapido.completo{background:#eaf7ec;border-color:#a8dab1}.container,.main{margin-left:230px!important;max-width:none!important;margin-right:12px!important}}";
         document.head.appendChild(st);
         // v35: sem abas (volta a página inteira); cada item da barra lateral fica verde quando a seção está completa
-        st.textContent += ".sidebar-item:has(.sidebar-check:not(:empty)){background:#e3f4e6;color:#1e7a34;border-left-color:#3aa655}.sidebar-item:has(.sidebar-check:not(:empty)):hover{background:#d3eed8}";
+        st.textContent += ".sidebar-item:has(.sidebar-check:not(:empty)){background:#e3f4e6;color:#1e7a34;border-left-color:#3aa655}.sidebar-item:has(.sidebar-check:not(:empty)):hover{background:#d3eed8}" +
+          // v36: o título de cada seção completa volta a ficar verde (o visual do sistema tinha apagado), e a bolinha fica verde
+          ".section.secao-completa{background:#f4fbf5!important;border-color:#a8dab1!important}.section.secao-completa>.section-header{background:#dff2e2!important}" +
+          ".section.secao-completa .section-title{color:#1e7a34!important}.section.secao-completa .section-dot{background:#3aa655!important}";
         var av = document.getElementById("avisoPendencias");
         if (av) { var envia = function () { msg({ tipo: "gerador-status", texto: av.textContent.trim().slice(0, 160) }); }; new MutationObserver(envia).observe(av, { childList: true, subtree: true, characterData: true }); envia(); }
         // qualquer coisa digitada/clicada pela pessoa marca o formulário como "mexido"
@@ -211,7 +233,7 @@
     });
     html = html.replace(/https?:\/\/[^'"]+\/pdf\.worker\.min\.js/g, "vendor/pdf.worker.min.js");
     // script que roda dentro do app: preenche o contrato, liga os botões do cabeçalho do sistema etc.
-    var auto = "<script>(" + dentroDoApp.toString() + ")(" + JSON.stringify({ cod: d.codigo || "", novo: d.novoCodigo || "", form: d.form || null, rasc: d.rascunho || "", campos: d.campos || null, dados: d.dados || null, imovel: d.imovel || null, gerarPdf: !!d.gerarPdf, auto: d.auto || "" }).replace(/</g, "\\u003c") + ");<\/script>";
+    var auto = "<script>(" + dentroDoApp.toString() + ")(" + JSON.stringify({ cod: d.codigo || "", novo: d.novoCodigo || "", form: d.form || null, rasc: d.rascunho || "", campos: d.campos || null, dados: d.dados || null, imovel: d.imovel || null, gerarPdf: !!d.gerarPdf, auto: d.auto || "", impCampos: d.impCampos || null }).replace(/</g, "\\u003c") + ");<\/script>";
     var aviso = avisos.length ? '<div style="background:#fde8ea;color:#c8192e;padding:8px 14px;font:600 13px system-ui">Aviso: ' + avisos.join(" ") + "</div>" : "";
     // visual igual ao do sistema (sem cabeçalho próprio, letras menores, página mais larga)
     var estilo = "<style>header{display:none!important}.intro{display:none!important}body{font-size:14px;line-height:1.45;background:#f0f4fb}" +
@@ -234,5 +256,5 @@
     instalarFetch(d.xlsx, d.arquivos || {}); // garante a troca também depois da reabertura do documento
     avisarDownload();
   });
-  window.parent.postMessage({ tipo: "termo-pronto", versao: 35 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
+  window.parent.postMessage({ tipo: "termo-pronto", versao: 36 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
 })();
