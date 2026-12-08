@@ -304,6 +304,19 @@ dialog.xl .dlg-b{max-height:76vh}
 .abas{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px}
 .aba{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:6px;padding:5px 11px;cursor:pointer;font-weight:600;font-size:13px}
 .aba.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+/* v36: ficha do contrato com as ferramentas do gerador; abas ✓ (completas) e vermelhas (falta algo para gerar) */
+.ficha-ferr{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px;padding:6px 8px;border:1px dashed var(--line);border-radius:8px}
+.ficha-ferr.arrastando{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.ficha-pend{margin-left:auto;font-size:13px}
+.ficha-abas .aba.aba-ok:not(.on){background:#e3f4e6;border-color:#a8dab1;color:#1e7a34}
+.ficha-abas .aba.aba-ok::after{content:" ✓";font-weight:800}
+.ficha-abas .aba.aba-falta:not(.on){border-color:#e7a3ab;color:#b3261e;background:#fdf0f1}
+.ficha-abas .aba.aba-falta::after{content:attr(data-n);display:inline-block;margin-left:5px;min-width:16px;padding:0 4px;border-radius:8px;background:#c8192e;color:#fff;font-size:11px;line-height:16px;text-align:center}
+.pend-sec{background:#fdf0f1;border:1px solid #f0c2c7;color:#7a1a22;border-radius:8px;padding:7px 10px;margin:0 0 10px;font-size:13px}
+.pend-sec .btn{margin-left:6px}
+[data-f].imp-novo{background:#fff6d6!important;border-color:#e0b84a!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ficha-abas .aba.aba-ok:not(.on){background:#1d3a24;color:#9fe0ad;border-color:#2f6b3c}:root:not([data-theme="light"]) .ficha-abas .aba.aba-falta:not(.on){background:#3a1d21;color:#f4a9b1;border-color:#7a2f38}:root:not([data-theme="light"]) .pend-sec{background:#3a1d21;color:#f4c9ce;border-color:#7a2f38}:root:not([data-theme="light"]) [data-f].imp-novo{background:#3d3418!important}}
+:root[data-theme="dark"] .ficha-abas .aba.aba-ok:not(.on){background:#1d3a24;color:#9fe0ad;border-color:#2f6b3c}:root[data-theme="dark"] .ficha-abas .aba.aba-falta:not(.on){background:#3a1d21;color:#f4a9b1;border-color:#7a2f38}:root[data-theme="dark"] .pend-sec{background:#3a1d21;color:#f4c9ce;border-color:#7a2f38}:root[data-theme="dark"] [data-f].imp-novo{background:#3d3418!important}
 .ficha-sec{display:flex;flex-direction:column;gap:12px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .seg button{border:0;background:var(--surface);color:var(--muted);padding:5px 12px;cursor:pointer;font-weight:600;font-size:13px}
@@ -980,7 +993,7 @@ details.k-res>summary{cursor:pointer;font-weight:600;color:var(--muted);margin-b
 .dre tr.grp.g-desp td{background:color-mix(in srgb,var(--bad) 10%,var(--surface));color:var(--bad)}
 .dre tr.grp.g-ret td{background:color-mix(in srgb,var(--warn) 10%,var(--surface))}
 .kpi.kpr .kpr-l{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--muted);line-height:1.35}
-.kpi.kpr .kpr-l b{font-variant-numeric:tabular-nums;font-weight:600;color:var(--fg)}.kpi.kpr .kpr-l.falta b{color:var(--warn)}.kpi.kpr .kpr-l.ok b{color:var(--muted)}
+.kpi.kpr .kpr-l b{font-variant-numeric:tabular-nums;font-weight:600;color:var(--fg)}.kpi.kpr .kpr-l.falta b{color:var(--bad)}.kpi.kpr .kpr-l.ok b{color:var(--muted)}
 .sd-conta>div{align-items:baseline}.sd-conta small{display:block;font-size:11px;line-height:1.25}.sd-conta .sd-cab{border-bottom:2px solid var(--line)}.sd-conta>div:not(.sd-cab):not(.sd-tot)>span:first-child{padding-left:12px}.sd-conta .sd-tot{border-top:1px solid var(--line);justify-content:flex-end}
 .inad-per{margin:-2px 0 8px;flex-wrap:wrap}.inad-per .chip{padding:2px 9px;font-size:12px}
 .ind-g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:stretch}.ind-g>.card{min-width:0;padding:12px 14px}
