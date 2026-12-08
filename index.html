@@ -1016,6 +1016,22 @@ dialog.ficha-ger .ger-wrap[hidden]{display:none}
 dialog.ficha-ger .ger-wrap iframe{flex:1;width:100%;border:0;display:block}
 dialog.ficha-ger .ctt-sit{margin:0}
 .ficha-ger-top{display:flex;align-items:center;gap:8px;font-size:13px;min-height:20px}
+/* v38: ficha do contrato mais compacta (tela de PC), carregando sem "montar aos poucos", status só depois de PRONTO */
+dialog.ficha-ger .dlg-h{padding:8px 16px}dialog.ficha-ger .dlg-b{padding:8px 14px;gap:6px}dialog.ficha-ger .dlg-f{padding:7px 14px}
+dialog.ficha-ger .ctt-sit{padding:4px 10px;gap:4px 8px}dialog.ficha-ger .ctt-sit .tag{font-size:12px;padding:2px 9px}
+dialog.ficha-ger .ficha-abas{align-items:center;padding-bottom:5px}dialog.ficha-ger .ficha-abas .aba{padding:3px 10px;font-size:12.5px}
+dialog.ficha-ger .ficha-abas .ficha-pend{margin-left:auto;font-size:12.5px;text-align:right}
+dialog.ficha-ger .ger-wrap{position:relative;min-height:360px}
+dialog.ficha-ger .ger-wrap .ger-load{display:none}
+dialog.ficha-ger .ger-wrap.carregando iframe{visibility:hidden}
+dialog.ficha-ger .ger-wrap.carregando .ger-load{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--muted);font-size:14px;background:var(--surface)}
+dialog.ficha-ger .ficha-nat{padding:6px 10px}dialog.ficha-ger .ficha-nat input,dialog.ficha-ger .ficha-nat select{padding:4px 8px;font-size:13px;min-height:0}dialog.ficha-ger .ficha-nat .ficha-g{gap:6px 12px}dialog.ficha-ger .ficha-nat .fl>span{font-size:11px}
+dialog.ficha-ger .res-dir{max-height:none}
+.st-box{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 10px;margin-bottom:10px}
+.st-box .st-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px;margin:4px 0 6px}
+.st-box .st-pill{display:flex;flex-direction:column;gap:2px}.st-box .st-pill>span{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.st-box .st-pill .seg button{padding:3px 9px;font-size:12px}.st-box .st-quem{font-size:12.5px;color:var(--muted)}
+[data-nat=sts] .st-box{border:0;margin:0;padding:0;background:none}
 .ficha-nat{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--surface-2)}
 .ficha-nat .cad-box{margin:6px 0}
 .st-g{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
