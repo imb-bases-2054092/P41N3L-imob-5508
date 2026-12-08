@@ -56,10 +56,12 @@
       var d = e.data;
       if (d.tipo === "aviso") { if (typeof mostrarToast === "function") mostrarToast(d.texto); else alert(d.texto); }
       if (d.tipo === "imp-arquivo" && gerador && window.__impAqui) { window.__impAqui(d); return; } // v36: arquivo escolhido na ficha do contrato
+      if (gerador && window.__embMsg && window.__embMsg(d)) return; // v37: gerador dentro da ficha do contrato
       if (d.tipo !== "acao" || !gerador) return;
       if (d.acao === "rascunho-json") salvarProgresso();
       if (d.acao === "limpar") limparTudo();
       if (d.acao === "word") gerarContratoWord();
+      if (d.acao === "excel") { var v1 = window.validarAntesDeGerar; window.validarAntesDeGerar = function () { return true; }; try { gerarExcel(); } finally { window.validarAntesDeGerar = v1; } }
       if (d.acao === "salvar") { if (typeof validarAntesDeGerar === "function" && !validarAntesDeGerar()) return; msg({ tipo: "gerador-salvar", linha: buildDataRow(), form: coletarDadosFormulario(), rascunho: P.rasc }); }
       if (d.acao === "rascunho-sistema") { var l = null; try { l = buildDataRow(); } catch (x) {} msg({ tipo: "gerador-rascunho", linha: l, form: coletarDadosFormulario(), rascunho: P.rasc, fechar: !!d.fechar }); }
     });
@@ -117,6 +119,123 @@
       var inicio = function () { var pend = visiveis().filter(function (d) { return d.item && !d.btn.classList.contains("ok"); }); mostrar(pend.length ? pend[0].id : visiveis()[1] ? visiveis()[1].id : "ger-ini"); };
       if (comDados) { mostrar(visiveis()[1] ? visiveis()[1].id : "ger-ini"); setTimeout(function () { if (atual === (visiveis()[1] || {}).id) inicio(); }, 1800); }
       else mostrar("ger-ini");
+    }
+
+    // v37: o gerador DENTRO da ficha do contrato. As abas são as da ficha (no sistema); aqui só aparece a seção da aba escolhida,
+    // com as mesmas perguntas, pills, datas por extenso, "Gerar Observações", "Buscar no Cadastro" e "Import Especial" do gerador.
+    function embutir() {
+      var root = document.documentElement, cont = document.querySelector(".container"); if (!cont) return;
+      root.classList.add("ger-emb");
+      var css = document.createElement("style");
+      css.textContent = ".ger-emb header,.ger-emb .sidebar-rapido,.ger-emb .barra-fixa,.ger-emb #contractIdBar{display:none!important}" +
+        ".ger-emb body{padding:0!important;margin:0!important}.ger-emb .container,.ger-emb .main{margin:0 auto!important;max-width:none!important;padding:10px 12px 60px!important}" +
+        ".ger-emb .ger-off{display:none!important}.ger-emb .section{margin-bottom:10px!important}" +
+        ".ger-emb .section .toggle-icon{display:none!important}.ger-emb .section-header{cursor:default!important}" +
+        ".ger-trava .section-body{pointer-events:none;opacity:.78}.ger-trava .btn-limpar-secao{display:none!important}.ger-trava .section-title::after{content:'  🔒 vem do cadastro';font-size:.72em;font-weight:600;color:#7a5a00}" +
+        ".tm-slots{display:grid;grid-template-columns:1fr 1fr;gap:16px}.tm-slot small{display:block;color:#5f6b85;margin-top:6px;font-size:.8rem}.opcao-btn.ger-tm-off{opacity:.35;pointer-events:none}" +
+        ".ger-clausulas{margin-top:16px;padding-top:12px;border-top:1px solid #e3eaf6}.ger-clausulas>.sublabel{display:block;margin-bottom:10px}";
+      document.head.appendChild(css);
+      window.toggleSection = function () {}; // as seções não abrem/fecham: cada aba mostra a sua
+      // a seção que fica completa não se fecha (cada aba mostra só a sua seção, sempre aberta)
+      [].forEach.call(document.querySelectorAll(".section"), function (x) { x.classList.remove("collapsed");
+        new MutationObserver(function () { if (x.classList.contains("collapsed")) x.classList.remove("collapsed"); }).observe(x, { attributes: true, attributeFilter: ["class"] }); });
+      var $id = function (i) { return document.getElementById(i); };
+      // as abas da ficha
+      var G = { imp: ["dropzone_import", ".busca-cadastro-card"], imv: ["sec-imovel"], lcd: ["sec-locadores"], ctt: ["sec-contrato"], lct: ["sec-locatarios"], gar: ["sec-garantia"], fdr: ["sec-fiadores"], out: ["sec-testemunhas"], st: ["sec-obs"] };
+      var MAPA = { "sec-imovel": "imv", "sec-locadores": "lcd", "sec-contrato": "ctt", "sec-locatarios": "lct", "sec-garantia": "gar", "sec-fiadores": "fdr", "sec-testemunhas": "out", "sec-obs": "st" };
+      function mostrar(aba) {
+        var alvo = (G[aba] || []).map(function (x) { return x.charAt(0) === "." ? document.querySelector(x) : $id(x); });
+        [].forEach.call(cont.children, function (x) { x.classList.toggle("ger-off", alvo.indexOf(x) < 0); });
+        window.scrollTo(0, 0);
+      }
+      // cláusulas especiais (desconto/carência e área de inundação) vão para a aba "Testemunhas e cláusulas"
+      var tsb = document.querySelector("#sec-testemunhas .section-body"), tit = document.querySelector("#sec-testemunhas .section-title");
+      if (tit) tit.textContent = "✍️ Testemunhas e cláusulas especiais";
+      // testemunhas: começa com Linyston e André; um clique troca cada uma por Eliana ou Vanilda
+      var card1 = $id("testemunha1_card"), cardsGrid = card1 && card1.parentNode, slots = [0, 0], OPS = [[1, 4, 3], [2, 4, 3]], TN = { 1: "Linyston", 2: "André", 3: "Vanilda", 4: "Eliana" }, sw = null;
+      function desenharSlots() { if (!sw) return;
+        [].forEach.call(sw.querySelectorAll("[data-tm]"), function (b) { var s = +b.getAttribute("data-tm-slot"), n = +b.getAttribute("data-tm"); b.classList.toggle("selecionada", slots[s] === n); b.classList.toggle("ger-tm-off", slots[1 - s] === n); });
+        [0, 1].forEach(function (s) { var i = sw.querySelector('[data-tm-info="' + s + '"]'), t = slots[s] && typeof TESTEMUNHAS_FIXAS !== "undefined" ? TESTEMUNHAS_FIXAS[slots[s] - 1] : null; i.textContent = t ? t.nome + " · RG " + t.rg + " · CPF " + t.cpf : "Escolha uma pessoa"; }); }
+      function aplicarSlots() { [1, 2, 3, 4].forEach(function (n) { var c = $id("testemunha" + n); if (c) c.checked = slots.indexOf(n) >= 0; }); try { if (typeof atualizarTestemunhasValidacao === "function") atualizarTestemunhasValidacao(); } catch (x) {} desenharSlots(); }
+      function lerSlots() { var ch = [1, 2, 3, 4].filter(function (n) { var c = $id("testemunha" + n); return c && c.checked; }); slots = [0, 0];
+        for (var i = 0; i < OPS[0].length && ch.length; i++) { var a = OPS[0][i]; if (ch.indexOf(a) < 0) continue; var resto = ch.filter(function (n) { return n !== a; }); if (!resto.length || OPS[1].indexOf(resto[0]) >= 0) { slots = [a, resto[0] || 0]; break; } }
+        if (!slots[0] && ch.length && OPS[1].indexOf(ch[0]) >= 0) slots = [0, ch[0]];
+        if (!ch.length && P.testPadrao) { slots = [1, 2]; aplicarSlots(); return; } // contrato em preparo sem testemunhas: Linyston e André
+        desenharSlots(); }
+      if (cardsGrid) {
+        cardsGrid.style.display = "none";
+        sw = document.createElement("div"); sw.className = "tm-slots";
+        sw.innerHTML = [0, 1].map(function (s) { return '<div class="field tm-slot"><label>Testemunha ' + (s + 1) + '</label><div class="opcoes-grupo">' + OPS[s].map(function (n) { return '<div class="opcao-btn" data-tm-slot="' + s + '" data-tm="' + n + '">' + TN[n] + '</div>'; }).join("") + '</div><small data-tm-info="' + s + '"></small></div>'; }).join("");
+        cardsGrid.parentNode.insertBefore(sw, cardsGrid);
+        sw.addEventListener("click", function (e) { var b = e.target.closest("[data-tm]"); if (!b) return; slots[+b.getAttribute("data-tm-slot")] = +b.getAttribute("data-tm"); aplicarSlots(); msg({ tipo: "gerador-sujo" }); relatar(); });
+        var ts0 = window.testemunhasSelecionadas;
+        if (typeof ts0 === "function") window.testemunhasSelecionadas = function () { if (slots[0] && slots[1] && typeof TESTEMUNHAS_FIXAS !== "undefined") return [TESTEMUNHAS_FIXAS[slots[0] - 1], TESTEMUNHAS_FIXAS[slots[1] - 1]]; return ts0.apply(this, arguments); };
+      }
+      var fDesc = $id("tipo_desconto") && $id("tipo_desconto").closest(".field"), fInu = $id("obs_area_inundacao") && $id("obs_area_inundacao").closest(".field");
+      if (tsb && fDesc && fInu) {
+        var bx = document.createElement("div"); bx.className = "ger-clausulas"; bx.innerHTML = '<span class="sublabel">📌 Cláusulas especiais</span><div class="grid-2" style="gap:14px"></div>';
+        var gr = bx.querySelector(".grid-2"); fDesc.classList.remove("col-span-2"); fInu.classList.remove("col-span-3"); gr.appendChild(fDesc); gr.appendChild(fInu); tsb.appendChild(bx);
+        try { ["tipo_desconto", "desconto_meses", "desconto_valor", "obs_area_inundacao"].forEach(function (k) { FIELD_TO_SECAO[k] = "sec-testemunhas"; }); } catch (x) {}
+      }
+      // prazo: Residenciais = 30 meses (sozinho); Comerciais = escolher 30 ou 60
+      var prazoAuto = false;
+      function ajustarPrazo() { var fins = ($id("fins") || {}).value || "", b60 = document.querySelector('.opcao-btn[data-for="prazo"][data-valor^="60"]'); if (b60) b60.style.display = fins === "RESIDENCIAIS" ? "none" : ""; }
+      var so0 = window.selecionarOpcao;
+      if (typeof so0 === "function") window.selecionarOpcao = function (campo) {
+        var r = so0.apply(this, arguments), val = ($id(campo) || {}).value || "", pz = $id("prazo");
+        if (campo === "fins" && pz) {
+          if (val === "RESIDENCIAIS" && pz.value !== "30 (Trinta)") { if (typeof selecionarOpcaoUnica === "function") selecionarOpcaoUnica("prazo", "30 (Trinta)", window.recalcularDatasContrato); prazoAuto = true; }
+          else if (val !== "RESIDENCIAIS" && prazoAuto) { pz.value = ""; [].forEach.call(document.querySelectorAll('.opcao-btn[data-for="prazo"]'), function (b) { b.classList.remove("selecionada"); }); try { recalcularDatasContrato(); } catch (x) {} prazoAuto = false; }
+          ajustarPrazo();
+        }
+        if (campo === "prazo") prazoAuto = false;
+        relatar(); return r; };
+      // imóvel e locadores: vêm do cadastro do sistema (ficam travados aqui)
+      function travar(t) {
+        [["imv", "sec-imovel"], ["lcd", "sec-locadores"]].forEach(function (x) { var s = $id(x[1]); if (s) s.classList.toggle("ger-trava", !!(t && t[x[0]])); });
+        [].forEach.call(document.querySelectorAll('#buscaCategorias [data-categoria="IMOVEL"],#buscaCategorias [data-categoria="LOCADOR"]'), function (b) { var esc = t && t.imv && !t.livre; b.style.display = esc ? "none" : ""; if (esc) b.classList.remove("selecionada"); });
+      }
+      var adf = window.aplicarDadosFormulario, dentro = false;
+      function aplicarCad() { if (!window.__cad || typeof adf !== "function") return; dentro = true; try { adf(window.__cad); if (typeof reformatarCamposImportados === "function") reformatarCamposImportados(window.__cad); } catch (x) {} dentro = false; }
+      if (typeof adf === "function") window.aplicarDadosFormulario = function () {
+        var r = adf.apply(this, arguments);
+        if (!dentro) { aplicarCad(); lerSlots(); ajustarPrazo(); relatar(); }
+        return r; };
+      // estado para a ficha: abas completas, o que falta (por aba), garantia…
+      function estado() {
+        var pend = [], porAba = {}, ok = {}, vv = function (i) { var e = $id(i); return e ? String(e.value || "") : ""; };
+        try { pend = (calcularPendencias() || []).map(function (p) { var sec = (typeof FIELD_TO_SECAO !== "undefined" && FIELD_TO_SECAO[p.id]) || (/observa/i.test(p.id + " " + p.label) ? "sec-obs" : ""), a = MAPA[sec] || "";
+          if (a) porAba[a] = (porAba[a] || 0) + 1; return { id: p.id, label: p.label, aba: a }; }); } catch (x) {}
+        Object.keys(MAPA).forEach(function (s) { var e = $id(s); ok[MAPA[s]] = !!(e && e.classList.contains("secao-completa")) || (s === "sec-obs" && /✅/.test(($id("check-sec-obs") || {}).textContent || "")); });
+        var sf = $id("sec-fiadores");
+        return { pend: pend, porAba: porAba, ok: ok, garantia: vv("garantia"), fins: vv("fins"), imvRua: vv("imv_rua"), obs: vv("observacoes"), fiadores: !!(sf && sf.style.display !== "none") };
+      }
+      var tmr = null;
+      function relatar() { clearTimeout(tmr); tmr = setTimeout(function () { try { if (typeof atualizarAvisoPendencias === "function") atualizarAvisoPendencias(); } catch (x) {} msg({ tipo: "ger-estado", estado: estado() }); }, 200); }
+      document.addEventListener("input", relatar, true); document.addEventListener("change", relatar, true);
+      document.addEventListener("click", function () { setTimeout(relatar, 30); }, true);
+      var cid = $id("contractId"); function poeCid() { if (cid && P.cid) cid.value = P.cid; }
+      // mensagens da ficha
+      window.__embMsg = function (d) {
+        if (d.tipo === "ger-aba") { mostrar(d.aba); return true; }
+        if (d.tipo === "ger-cad") { // imóvel + locadores do cadastro do sistema
+          try { var it = processarLinhaCadastro(d.row) || { campos: {} }, cc = {}; Object.keys(it.campos || {}).forEach(function (k) { if (/^(imv_|lcd|num_lcd)/.test(k)) cc[k] = it.campos[k]; });
+            window.__cad = d.travar && (d.travar.imv || d.travar.lcd) ? cc : null; dentro = true; try { adf(cc); if (typeof reformatarCamposImportados === "function") reformatarCamposImportados(cc); } finally { dentro = false; } } catch (x) {}
+          travar(d.travar); relatar(); return true; }
+        if (d.tipo === "ger-set") { // ex.: conta da caução escolhida no sistema
+          try { var it2 = processarLinhaCadastro(d.row) || { campos: {} }, c2 = {}, re = new RegExp(d.re); Object.keys(it2.campos || {}).forEach(function (k) { if (re.test(k)) c2[k] = it2.campos[k]; }); dentro = true; try { adf(c2); } finally { dentro = false; } } catch (x) {}
+          relatar(); return true; }
+        if (d.tipo === "ger-campos") { // cadastro recebido do cliente ("Fazer contrato")
+          try { var dc = mapearCamposAcroForm(d.campos, ""); window.aplicarDadosFormulario(dc); if (typeof reformatarCamposImportados === "function") reformatarCamposImportados(dc); if (typeof mostrarToast === "function") mostrarToast("📥 Dados do cadastro recebido preenchidos. Revise e complete."); } catch (x) {}
+          return true; }
+        if (d.tipo === "ger-pedir") { var l = null, er = ""; try { aplicarCad(); poeCid(); l = buildDataRow(); } catch (x) { er = String((x && x.message) || x); }
+          msg({ tipo: "ger-resp", id: d.id, linha: l, erro: er, estado: estado() }); return true; }
+        return false;
+      };
+      if ((P.embedNovo || P.testPadrao) && sw) { lerSlots(); if (!slots[0] && !slots[1]) { slots = [1, 2]; aplicarSlots(); } } else lerSlots();
+      travar(P.travar); if (P.cadRow) window.__embMsg({ tipo: "ger-cad", row: P.cadRow, travar: P.travar });
+      mostrar(P.aba || "imv"); ajustarPrazo(); poeCid();
+      [300, 1200, 2500].forEach(function (ms) { setTimeout(function () { poeCid(); relatar(); }, ms); });
     }
     function ir() {
       if (gerador) {
@@ -187,6 +306,7 @@
           var marcar = function (e) { if (e.isTrusted) msg({ tipo: "gerador-sujo" }); };
           document.addEventListener("input", marcar, true); document.addEventListener("change", marcar, true);
         }, 1500);
+        if (P.embed) embutir();
         return;
       }
       // v25: formulário interno (resumo) já preenchido com o cadastro recebido do cliente
@@ -233,7 +353,7 @@
     });
     html = html.replace(/https?:\/\/[^'"]+\/pdf\.worker\.min\.js/g, "vendor/pdf.worker.min.js");
     // script que roda dentro do app: preenche o contrato, liga os botões do cabeçalho do sistema etc.
-    var auto = "<script>(" + dentroDoApp.toString() + ")(" + JSON.stringify({ cod: d.codigo || "", novo: d.novoCodigo || "", form: d.form || null, rasc: d.rascunho || "", campos: d.campos || null, dados: d.dados || null, imovel: d.imovel || null, gerarPdf: !!d.gerarPdf, auto: d.auto || "", impCampos: d.impCampos || null }).replace(/</g, "\\u003c") + ");<\/script>";
+    var auto = "<script>(" + dentroDoApp.toString() + ")(" + JSON.stringify({ cod: d.codigo || "", novo: d.novoCodigo || "", form: d.form || null, rasc: d.rascunho || "", campos: d.campos || null, dados: d.dados || null, imovel: d.imovel || null, gerarPdf: !!d.gerarPdf, auto: d.auto || "", impCampos: d.impCampos || null, embed: !!d.embed, embedNovo: !!d.embedNovo, cid: d.cid || "", aba: d.aba || "", travar: d.travar || null, cadRow: d.cadRow || null, testPadrao: !!d.testPadrao }).replace(/</g, "\\u003c") + ");<\/script>";
     var aviso = avisos.length ? '<div style="background:#fde8ea;color:#c8192e;padding:8px 14px;font:600 13px system-ui">Aviso: ' + avisos.join(" ") + "</div>" : "";
     // visual igual ao do sistema (sem cabeçalho próprio, letras menores, página mais larga)
     var estilo = "<style>header{display:none!important}.intro{display:none!important}body{font-size:14px;line-height:1.45;background:#f0f4fb}" +
@@ -256,5 +376,5 @@
     instalarFetch(d.xlsx, d.arquivos || {}); // garante a troca também depois da reabertura do documento
     avisarDownload();
   });
-  window.parent.postMessage({ tipo: "termo-pronto", versao: 36 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
+  window.parent.postMessage({ tipo: "termo-pronto", versao: 37 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
 })();
