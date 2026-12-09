@@ -1031,7 +1031,14 @@ dialog.ficha-ger .res-dir{max-height:none}
 .st-box .st-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px;margin:4px 0 6px}
 .st-box .st-pill{display:flex;flex-direction:column;gap:2px}.st-box .st-pill>span{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .st-box .st-pill .seg button{padding:3px 9px;font-size:12px}.st-box .st-quem{font-size:12.5px;color:var(--muted)}
-[data-nat=sts] .st-box{border:0;margin:0;padding:0;background:none}
+/* v39: status no Resumo com título destacado e pills na cor da lista (OK verde, NÃO vermelho, N/A cinza, ??? amarelo) */
+.st-box .st-tit{margin:-8px -10px 6px;padding:5px 10px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:7px 7px 0 0}
+.st-box .st-g{grid-template-columns:repeat(3,minmax(0,1fr))}
+.st-box .st-pill .seg button{background:var(--surface);color:var(--muted)}
+.st-box .st-pill .seg button.on.st-c-ok{background:var(--ok);color:#fff}.st-box .st-pill .seg button.on.st-c-nao{background:var(--bad);color:#fff}
+.st-box .st-pill .seg button.on.st-c-na{background:#8b929c;color:#fff}.st-box .st-pill .seg button.on.st-c-q{background:#e0a800;color:#fff}
+dialog.ficha-ger .ficha-nat[data-nat=ctt]{padding:4px 10px}dialog.ficha-ger .ficha-nat[data-nat=ctt] .ficha-g{display:flex;gap:8px}dialog.ficha-ger .ficha-nat[data-nat=ctt] .fl{flex-direction:row;align-items:center;gap:8px}dialog.ficha-ger .ficha-nat[data-nat=ctt] .fl input{width:130px}
+dialog.ficha-ger .ficha-nat input.cod-ok{background:#e6f6ea;border-color:#8fcf9c;color:#1e6b34;font-weight:700}
 .ficha-nat{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--surface-2)}
 .ficha-nat .cad-box{margin:6px 0}
 .st-g{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
