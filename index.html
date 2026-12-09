@@ -1049,6 +1049,34 @@ dialog.ficha-ger .ficha-nat input.cod-ok{background:#e6f6ea;border-color:#8fcf9c
 .ficha-nat .cad-box{margin:6px 0}
 .st-g{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 .st-pill .seg{align-self:flex-start}.st-pill .seg button{padding:5px 12px}
+/* v42: ficha do imóvel com tamanho fixo, mais compacta, pessoas no formato da ficha do contrato */
+dialog.ficha-imv{height:min(calc(100vh - 20px),760px);max-height:none}
+dialog.ficha-imv>form{height:100%;display:flex;flex-direction:column}
+dialog.ficha-imv .dlg-b{flex:1 1 auto;max-height:none!important;min-height:0;padding:8px 14px;gap:8px}
+dialog.ficha-imv .dlg-h{padding:8px 16px}dialog.ficha-imv .dlg-f{padding:7px 14px}
+dialog.ficha-imv .ctt-sit{padding:4px 10px;gap:4px 8px;margin:0}dialog.ficha-imv .ctt-sit .btn{padding:3px 9px;font-size:12.5px}
+dialog.ficha-imv .ficha-abas{align-items:center;padding-bottom:5px}dialog.ficha-imv .ficha-abas .aba{padding:3px 10px;font-size:12.5px}
+dialog.ficha-imv .ficha-sec{gap:8px}
+dialog.ficha-imv .fl{gap:2px}dialog.ficha-imv .fl>span{font-size:11px;letter-spacing:.03em}
+dialog.ficha-imv .fl input,dialog.ficha-imv .fl select,dialog.ficha-imv .fl textarea{padding:5px 8px;font-size:13px;min-height:0}
+dialog.ficha-imv .fl textarea{min-height:46px}
+dialog.ficha-imv .imv-g4,dialog.ficha-imv .ficha-g{gap:6px 10px}
+dialog.ficha-imv .ir-g{padding:6px 10px;gap:6px 10px}dialog.ficha-imv .ir-g .seg button{padding:3px 10px;font-size:12px}
+dialog.ficha-imv .rep-g{margin-top:0;padding-top:6px;gap:6px 12px}dialog.ficha-imv .rep-g .hint{font-size:12px}
+dialog.ficha-imv .ficha-b{padding:4px 10px 8px}dialog.ficha-imv .ficha-b legend{font-size:11px}
+dialog.ficha-imv .car-g{gap:6px 8px}dialog.ficha-imv .vg-rot.on{min-height:0}
+dialog.ficha-imv .box.trava{padding:5px 10px;margin:0;font-size:12.5px}dialog.ficha-imv .box.trava .btn{padding:2px 8px;font-size:12px}
+dialog.ficha-imv .ficha-sec[data-sec=reaj] h3{margin:2px 0 0}dialog.ficha-imv .ficha-sec[data-sec=reaj] .tw{max-height:300px;overflow:auto}
+dialog.ficha-imv .ficha-sec[data-sec=reaj] td,dialog.ficha-imv .ficha-sec[data-sec=reaj] th{padding:4px 8px}
+dialog.ficha-imv .hint{font-size:12px}
+.pg-sec{border:1px solid #cfdcf0;border-radius:10px;background:#fff;padding:8px 12px 10px;color:#1d2433}
+.pg-topo{display:flex;gap:8px 14px;align-items:end;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px dashed #cfdcf0}.pg-topo .pg-c{min-width:110px}.pg-topo .pg-qtd{min-width:90px}.pg-topo .pg-larga{min-width:230px}
+.pg-tit{font-family:Georgia,"Times New Roman",serif;font-weight:700;color:#c8192e;font-size:13px;margin:7px 0 2px}
+.pg-g{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:4px 8px}.pg-g3{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr) minmax(0,1.5fr)}.pg-g3>.pg-c{grid-column:auto!important}
+.pg-c{display:flex;flex-direction:column;gap:2px;min-width:0}.pg-c>span{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#5f6b85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-v{border:1px solid #dfe6f1;background:#f6f8fb;border-radius:6px;padding:5px 8px;font-size:13px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1d2433}
+.pg-end{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;margin-top:6px;padding-top:2px;border-top:1px dashed #cfdcf0}.pg-end.pg-end2{grid-template-columns:minmax(0,1fr)}
+.pg-nao{display:inline-block;font-size:12px;font-weight:700;color:#1a2d6b;background:#eef2f9;border:1px solid #cfdcf0;border-radius:999px;padding:3px 12px;margin-top:2px}
 </style>
 </head>
 <body>

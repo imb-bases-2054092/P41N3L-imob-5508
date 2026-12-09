@@ -585,7 +585,7 @@ function modal({ titulo, corpo, ok = "Salvar", salvar, extra = "", extraDir = ""
   const d = $("#dlg"), tok = d._mtok = (d._mtok || 0) + 1;
   if (aoFechar) d.addEventListener("close", function fx() { if (d.open || d._mtok !== tok) { if (d._mtok !== tok) d.removeEventListener("close", fx); return; } d.removeEventListener("close", fx); aoFechar(); }); // ignora o "close" atrasado da janela anterior
   d.style.width = xxxl ? "min(1900px, calc(100vw - 20px))" : xxl ? "min(1560px, calc(100vw - 32px))" : xl ? "min(1180px, calc(100vw - 32px))" : largo ? "min(900px, calc(100vw - 32px))" : "";
-  d.classList.toggle("xl", !!xl); d.classList.remove("ficha-ger"); d._ger = null;
+  d.classList.toggle("xl", !!xl); d.classList.remove("ficha-ger", "ficha-imv"); d._ger = null;
   d.innerHTML = `<form novalidate>
     <div class="dlg-h"><h2>${esc(titulo)}</h2>${cab ? `<div class="dlg-cab">${cab}</div>` : ""}<button type="button" class="x" data-x aria-label="Fechar">×</button></div>
     <div class="dlg-b">${corpo}<p class="err" data-err></p></div>
@@ -2965,6 +2965,21 @@ function historicoImovelHTML(i, ctts, hist, cobs) {
         <td class="num">${cb && cb.data_pagamento ? n2(cb.valor_pago) : ""}</td><td>${h.status === "ALG" ? tagPes(separaNomes(h.locatario), "etq-lct", "", 2) : ""}</td><td>${c ? tagCtt(c.codigo) : ""}</td></tr>`; }).join("")}
     </tbody></table></div>`;
 }
+const PG_ROT = { lcd: ["Locador", "Locadores"], lct: ["Locatário", "Locatários"], fdr: ["Fiador", "Fiadores"] };
+function pesFichaHTML(g, rot, src) {
+  const v = k => String(src[k] == null ? "" : src[k]).trim(), qtd = v(g + "_qtd") || (v(g + "2_nome") ? "2" : "1"), pj = /PJ/i.test(qtd), dois = qtd === "2";
+  const cel = (t, val, sp, cls) => `<div class="pg-c${cls ? " " + cls : ""}" style="grid-column:span ${sp}"><span>${esc(t)}</span><div class="pg-v" title="${esc(val)}">${esc(val) || "&nbsp;"}</div></div>`;
+  const pes = (p, rep) => { const x = k => v(p + "_" + k);
+    return pj && !rep ? `<div class="pg-g">${cel("Nome da empresa", x("nome"), 12)}${cel("Atividade econômica", x("prof"), 6)}${cel("Natureza jurídica", x("est_civil"), 6)}${cel("Cargo do representante", x("nac"), 6)}${cel("CNPJ", x("cpf"), 4)}${cel("NIRE", x("rg"), 4)}${cel("Telefone", fmtTel(x("tel")) || x("tel"), 4)}${cel("E-mail", x("email"), 6)}</div>`
+      : `<div class="pg-g">${cel("Sexo", x("sexo"), 4)}${cel("Nome completo", x("nome"), 10)}${cel("Estado civil", x("est_civil"), 4)}${cel("Profissão", x("prof"), 6)}${cel("Nacionalidade", x("nac"), 4)}${cel("CPF", x("cpf"), 4)}${cel("RG", x("rg"), 3)}${cel("Órgão / UF", x("oe"), 3)}${cel("Telefone", fmtTel(x("tel")) || x("tel"), 4)}${cel("E-mail", x("email"), 6)}</div>`; };
+  const end = (n, tit) => { const r = v(g + "_end" + n + "_rua"), b = v(g + "_end" + n + "_bairro"), c = v(g + "_end" + n + "_cidade");
+    return `<div class="pg-end-b"><div class="pg-tit">${tit}</div>${n === 2 && !r && !b && !c ? `<div class="pg-nao">Não possui</div>` : `<div class="pg-g pg-g3">${cel("Endereço (rua e nº)", r, 1)}${cel("Bairro", b, 1)}${cel("Município/UF", c, 1)}</div>`}</div>`; };
+  const pl = (PG_ROT[g] || [rot, rot + "s"])[1].toUpperCase();
+  const topo = `<div class="pg-topo">${cel("Nº de " + pl.toLowerCase(), pj ? "PJ" : qtd, 1, "pg-qtd")}${dois ? cel("Casados entre si?", v(g + "_casados"), 1) + (/^s/i.test(v(g + "_casados")) ? cel("Regime de casamento", v(g + "_regime"), 1, "pg-larga") + cel("Data do casamento", v(g + "_data_casamento"), 1) : "") : ""}</div>`;
+  const corpo = pj ? `<div class="pg-tit">Dados da empresa</div>${pes(g + "1")}${v(g + "2_nome") ? `<div class="pg-tit">Representante</div>${pes(g + "2", true)}` : ""}`
+    : `<div class="pg-tit">${rot} 1</div>${pes(g + "1")}${dois || v(g + "2_nome") ? `<div class="pg-tit">${rot} 2</div>${pes(g + "2")}` : ""}`;
+  return `<div class="pg-sec">${topo}${corpo}<div class="pg-end${dois || pj ? " pg-end2" : ""}">${end(1, pj ? "Endereço da sede" : g === "fdr" ? "Endereço residencial" : "Endereço")}${end(2, pj ? "Endereço do representante" : "Endereço 2 (opcional)")}</div></div>`;
+}
 function abasImovelHTML(i, ctts) {
   // v22: imóvel e locador são dados do CADASTRO (imóvel e Cadastros › Locadores); locatários e fiadores vêm só do contrato ligado
   const c = i.contrato_codigo && i.status === "ALG" ? ctts.find(x => x.codigo === i.contrato_codigo) || null : null;
@@ -2972,8 +2987,8 @@ function abasImovelHTML(i, ctts) {
   const ro = (ks, src) => `<div class="ficha-g">${ks.map(k => campoHTML(CPK[k], (src || f)[k] || "", "disabled")).join("")}</div>`;
   const pessoaKs = p => ["nome", "sexo", "nac", "est_civil", "prof", "rg", "oe", "cpf", "tel", "email"].map(x => p + "_" + x);
   const endKs = p => ["qtd", "casados", "regime", "data_casamento", "end1_rua", "end1_bairro", "end1_cidade", "end2_rua", "end2_bairro", "end2_cidade"].map(x => p + "_" + x);
-  const blocoP = (g, rot, src) => !src[g + "1_nome"] ? "" :
-    `<fieldset class="ficha-b"><legend>${rot} 1</legend>${ro(pessoaKs(g + "1"), src)}</fieldset>${src[g + "2_nome"] ? `<fieldset class="ficha-b"><legend>${rot} 2</legend>${ro(pessoaKs(g + "2"), src)}</fieldset>` : ""}<fieldset class="ficha-b"><legend>Casamento e endereços</legend>${ro(endKs(g), src)}</fieldset>`;
+  // v42: pessoas no mesmo formato da ficha do contrato (2 linhas por pessoa; endereços como no gerador), só leitura
+  const blocoP = (g, rot, src) => !src[g + "1_nome"] ? "" : pesFichaHTML(g, rot, src);
   const topo = c ? `<div class="box trava">🔒 Dados do contrato <b>${esc(c.codigo)}</b> (${esc(c.situacao)}). Para alterar, abra o contrato. <button type="button" class="btn sm" data-abrir-ctt="${esc(c.codigo)}">Abrir o contrato ${esc(c.codigo)}</button></div>` : "";
   const semCtt = rot => `<p class="hint">Sem contrato ativo ligado a este imóvel: não há ${rot}.</p>`;
   const l = locResolve(i.locador), lf = (l && l.ficha) || {};
@@ -2982,7 +2997,7 @@ function abasImovelHTML(i, ctts) {
       ${lf.lcd1_nome ? blocoP("lcd", "Locador", lf) : `<div class="box warn">O cadastro de ${esc(i.locador)} ainda não tem os dados das pessoas (nome completo, CPF, RG, endereço…). Complete no cadastro do locador: é de lá que o contrato e os termos puxam.</div>`}`;
   const falta = IMV_FICHA_KS.filter(k => !fi[k]);
   const imvSec = `<p class="hint">Dados do próprio imóvel: valem para todos os contratos e termos deste imóvel.${falta.length ? ` <b>Faltam:</b> ${falta.map(k => esc(CPK[k].t.split(" (")[0].replace(/\?$/, ""))).join(", ")}.` : ""}</p><div class="ficha-g imv-cad">${IMV_FICHA_KS.map(k => `<label class="fl${k === "end_rua" ? " imv-rua" : ""}"><span>${esc(CPK[k].t)}</span>${k === "inundacao" ? `<select data-if="${k}" ${pode.editar() ? "" : "disabled"}>${["", "Sim", "Não"].map(o => opt(o, o || "—", (fi[k] || "") === o)).join("")}</select>` : `<input data-if="${k}" value="${esc(fi[k] || (k === "end_rua" ? i.endereco : ""))}" ${pode.editar() ? "" : "disabled"}>`}</label>`).join("")}</div>`;
-  return { abas: `<div class="abas ficha-abas imv-abas"><button type="button" class="aba on" data-aba="res">Resumo</button><button type="button" class="aba" data-aba="cad">Cadastro e reajustes</button><button type="button" class="aba" data-aba="imv">Imóvel</button><button type="button" class="aba" data-aba="lcd">Locadores</button><button type="button" class="aba" data-aba="lct">Locatários</button><button type="button" class="aba" data-aba="fdr">Fiadores</button><button type="button" class="aba" data-aba="hist">Histórico completo</button></div>`,
+  return { abas: `<div class="abas ficha-abas imv-abas"><button type="button" class="aba on" data-aba="res">Resumo</button><button type="button" class="aba" data-aba="cad">Cadastro</button><button type="button" class="aba" data-aba="reaj">Reajustes e aluguéis</button><button type="button" class="aba" data-aba="imv">Imóvel</button><button type="button" class="aba" data-aba="lcd">Locadores</button><button type="button" class="aba" data-aba="lct">Locatários</button><button type="button" class="aba" data-aba="fdr">Fiadores</button><button type="button" class="aba" data-aba="hist">Histórico completo</button></div>`,
     secs: `<div class="ficha-sec" data-sec="imv" hidden>${imvSec}</div><div class="ficha-sec" data-sec="lcd" hidden>${lcdSec}</div><div class="ficha-sec" data-sec="lct" hidden>${c ? topo + (blocoP("lct", "Locatário", f) || `<p class="hint">O contrato ${esc(c.codigo)} não tem locatário.</p>`) : semCtt("locatários")}</div><div class="ficha-sec" data-sec="fdr" hidden>${c ? topo + (blocoP("fdr", "Fiador", f) || `<p class="hint">O contrato ${esc(c.codigo)} não tem fiador.</p>`) : semCtt("fiadores")}</div>` };
 }
 // v22: dados do cadastro (imóvel + locador) no formato da ficha do contrato
@@ -3012,8 +3027,8 @@ ACT["imv-ed"] = async el => {
   const excluir = pode.admin() ? `<span class="spacer"></span><button type="button" class="btn danger" data-del>Excluir</button>` : "";
   modal({
     titulo: i.endereco, xl: true, semOk: !pode.editar(), extra: saida + excluir,
-    corpo: barraImovel(i) + abasImovelHTML(i, cttsImv).abas + `<div class="ficha-sec" data-sec="res">${resumoImovelHTML(i, cttsImv, hist)}</div><div class="ficha-sec" data-sec="cad" hidden>` + formImovelEd(i) + caracteristicasHTML(i) + `
-      <h3 style="margin-top:8px">Reajustes programados</h3>
+    corpo: barraImovel(i) + abasImovelHTML(i, cttsImv).abas + `<div class="ficha-sec" data-sec="res">${resumoImovelHTML(i, cttsImv, hist)}</div><div class="ficha-sec" data-sec="cad" hidden>` + formImovelEd(i) + caracteristicasHTML(i) + `</div><div class="ficha-sec" data-sec="reaj" hidden>
+      <h3>Reajustes programados</h3>
       <div class="tw"><table><thead><tr><th>A partir de</th><th class="num">Novo valor</th><th>Situação</th><th></th></tr></thead><tbody>
         ${reaj.map(r => `<tr><td>${mesTxt(r.competencia)}</td><td class="num">${n2(r.valor_novo)}</td><td>${r.aplicado_em ? `<span class="tag ok">Aplicado</span>` : `<span class="tag warn">Pendente</span>`}</td><td class="acts">${pode.editar() && !r.aplicado_em ? `<button type="button" class="btn sm" data-reaj-del="${r.id}">Remover</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Nenhum.</td></tr>`}
       </tbody></table></div>
@@ -3033,7 +3048,7 @@ ACT["imv-ed"] = async el => {
       let n = 0; if (mudouCob) n = await rpc("recalcular_cobrancas", { p_imovel: i.id, p_desde: inicioMes(hoje()) });
       await recarregarImoveis(); toast(n ? `Salvo. ${n} aluguel(éis) ainda não pago(s) atualizado(s) (de ${mesCurto(inicioMes(hoje()))} em diante).` : "Salvo."); render();
     },
-    aoAbrir: (f, d) => { ligarImovelEd(f, d, i, () => ACT["imv-ed"]({ dataset: { id: i.id } }));
+    aoAbrir: (f, d) => { d.classList.add("ficha-imv"); ligarImovelEd(f, d, i, () => ACT["imv-ed"]({ dataset: { id: i.id } }));
       $$("[data-hist-f]", d).forEach(b => b.addEventListener("click", () => { $$("[data-hist-f]", d).forEach(x => x.classList.toggle("on", x === b)); $$(".hist-t tbody tr", d).forEach(tr => (tr.hidden = b.dataset.histF === "alg" && !tr.classList.contains("h-alg"))); }));
       $$("[data-ir-aba]", d).forEach(b => b.addEventListener("click", () => { const a = $(`.imv-abas [data-aba="${b.dataset.irAba}"]`, d); if (a) a.click(); }));
       $$(".imv-abas .aba", d).forEach(b => b.addEventListener("click", () => { $$(".imv-abas .aba", d).forEach(x => x.classList.toggle("on", x === b)); $$(".ficha-sec", d).forEach(s => (s.hidden = s.dataset.sec !== b.dataset.aba)); if (b.dataset.aba === "hist") ajustarAlturaTabela(d, $(".ficha-sec[data-sec=hist] .tw", d)); }));
