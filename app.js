@@ -5430,7 +5430,7 @@ async function abrirTermo(tipo, codigo, novoCodigo, opts) {
     };
     window.addEventListener("message", ouvir);
     d.addEventListener("close", () => { d.classList.remove("termo-dlg", "ger"); window.removeEventListener("message", ouvir); if (d.dataset.mudou) { delete d.dataset.mudou; if (["contratos", "painel", "imoveis", "caucao"].includes(S.page)) render(); } }, { once: true });
-    fr.src = "termos/abrir.html?v=39";
+    fr.src = "termos/abrir.html?v=40";
   } catch (e) { falha(e); }
 }
 // v34: os arquivos do gerador (Word, Excel e rascunho .json) são baixados pelo sistema, um atrás do outro
@@ -5474,7 +5474,7 @@ function motorRodar(fr, html, xlsx, arquivos, codigo, modo, opts) {
       if (m.tipo === "gerador-quer-arquivo" && opts.imp) { const b = opts.imp.buf.slice(0); fr.contentWindow.postMessage({ tipo: "imp-arquivo", nome: opts.imp.nome, buf: b }, "*", [b]); }
       if (m.tipo === "baixar" && m.buf) baixarDoGerador(m.nome, m.buf, m.tipoMime);
       if (m.tipo === "gerador-auto-ok") FILA_BX.then(() => { fim(); res(m); }); };
-    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=39";
+    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=40";
   });
 }
 // de qual aba da ficha é cada campo que o gerador pede
@@ -5657,7 +5657,7 @@ function ligarFerramentasFicha(form, d, c) {
 /* ---------- v37: ficha do contrato = abas do sistema + as perguntas do gerador (o gerador roda dentro da ficha) ----------
    Imóvel e locadores vêm do cadastro (travados); o resto é o gerador de sempre: pills, datas digitadas viram extenso,
    prazo pelo tipo (residencial 30; comercial 30 ou 60), testemunhas em 1 clique, "Gerar Observações", Buscar no Cadastro e Import Especial. */
-const ABAS_CTT = [["imp", "📥 Importar"], ["imv", "Imóvel"], ["lcd", "Locadores"], ["ctt", "Contrato e garantia"], ["lct", "Locatários"], ["fdr", "Fiadores"], ["st", "Testemunhas e observações"]];
+const ABAS_CTT = [["imp", "📥 Importar"], ["imv", "Imóvel"], ["lcd", "Locadores"], ["ctt", "Dados do contrato"], ["lct", "Locatários"], ["fdr", "Fiadores"], ["st", "Testemunhas e observações"]];
 // v38: só se mexe nos dados enquanto o contrato está em preparo (rascunho / a corrigir); de PRONTO em diante fica travado (🔒) e só os status mudam
 const CTT_EDITA = ["RASCUNHO", "CORRIGIR", "EM ELABORAÇÃO"];
 // v39: status com nome curto e a mesma cor da lista de contratos (OK verde, NÃO vermelho, N/A cinza, ??? amarelo)
@@ -5703,8 +5703,6 @@ function formContratoGer(c, prefill) {
         <input type="hidden" name="imovel" value="${esc(im ? im.endereco : "")}"><div class="imv-esc" data-imv-esc>${im ? imvEscTag(im) : `<span class="muted">nenhum imóvel escolhido</span>`}${travaImv ? "" : ` <button type="button" class="btn sm${im ? "" : " pri"}" data-escolher-imv>${im ? "trocar" : "🏠 Escolher o imóvel"}</button>`}</div></div>${cadBox("imv")}`,
     lcd: usaCad ? `${cadBox("lcd")}<div class="hint">Os locadores <b>não se digitam no contrato</b>: vêm do cadastro do locador do imóvel escolhido (aba Imóvel, ou 📥 Importar › Buscar no Cadastro).
         ${im ? `<button type="button" class="btn sm" data-cad-puxar>⟳ Atualizar com o cadastro</button>` : ""}</div>` : "",
-    ctt: `<div class="ficha-g"><label class="fl"><span>Nº do contrato</span><input name="codigo" value="${esc(c ? c.codigo : (prefill && prefill.codigo) || proximoCodigo())}" placeholder="L.26.001" ${novo ? "" : "disabled"}></label>
-        </div>`,
     gar: caucHTML,
     // v38: status só depois de PRONTO (no preparo saem sozinhos: tudo NÃO; condomínio N/A ou NÃO); ficam no Resumo e na aba Status
     sts: trav ? `<div class="st-box" data-st-box><div class="st-tit">Status do contrato</div><div class="st-g">${ST_K.map(stPill).join("")}</div>
@@ -5712,7 +5710,7 @@ function formContratoGer(c, prefill) {
   };
   const abas = (c ? [["res", "Resumo"]] : []).concat(ABAS_CTT.filter(a => !(trav && a[0] === "imp")));
   return `${barraSituacao(c, "")}
-    <div class="abas ficha-abas">${abas.map(([k, t]) => `<button type="button" class="aba" data-aba="${k}"${k === "fdr" ? " hidden" : ""}>${t}</button>`).join("")}<span class="ficha-pend" data-pend-st><span class="muted">⏳ abrindo o gerador…</span></span></div>
+    <div class="abas ficha-abas"><label class="aba-cod" title="Número do contrato: fica sempre à vista, em todas as abas"><span>Nº</span><input name="codigo" value="${esc(c ? c.codigo : (prefill && prefill.codigo) || proximoCodigo())}" placeholder="L.26.001" ${novo ? "" : "disabled"}></label>${abas.map(([k, t]) => `<button type="button" class="aba" data-aba="${k}"${k === "fdr" ? " hidden" : ""}>${t}</button>`).join("")}<span class="ficha-pend" data-pend-st><span class="muted">⏳ abrindo o gerador…</span></span></div>
     ${c ? `<div class="ficha-sec" data-sec="res" hidden>${resumoCttHTML(c, f, im, trav ? "disabled" : "")}</div>` : ""}
     ${Object.entries(nat).map(([k, h]) => h ? `<div class="ficha-nat" data-nat="${k}" hidden>${h}</div>` : "").join("")}
     <div class="ger-wrap carregando"><div class="ger-load">⏳ Abrindo o contrato…</div><iframe title="Gerador de contratos" sandbox="allow-scripts allow-modals allow-downloads"></iframe></div>`;
@@ -5751,7 +5749,7 @@ function montarGerFicha(form, d, c, prefill, usaCad) {
   };
   const ouvir = ev => {
     if (ev.source !== fr.contentWindow || !ev.data) return; const m = ev.data;
-    if (m.tipo === "termo-pronto") { if (!(m.versao >= 39)) { const x = st(); if (x) x.innerHTML = `<span class="neg">O arquivo termos/abrir.js do site está desatualizado: troque pelo da v39 e aperte Ctrl+F5.</span>`; const w = $(".ger-wrap", d); if (w) w.classList.remove("carregando"); return; } carregar(); }
+    if (m.tipo === "termo-pronto") { if (!(m.versao >= 40)) { const x = st(); if (x) x.innerHTML = `<span class="neg">O arquivo termos/abrir.js do site está desatualizado: troque pelo da v41 e aperte Ctrl+F5.</span>`; const w = $(".ger-wrap", d); if (w) w.classList.remove("carregando"); return; } carregar(); }
     if (m.tipo === "gerador-sujo") d._sujo = true;
     if (m.tipo === "ger-estado") { const pri = !g.est; g.est = m.estado; if (pri) { okPronto(); setTimeout(() => { const w = $(".ger-wrap", d); if (w) w.classList.remove("carregando"); }, 120); } if (g.aoEstado) g.aoEstado(m.estado); }
     if (m.tipo === "ger-cauc-sel" && g.aoCauc) g.aoCauc(m.v);
@@ -5760,7 +5758,7 @@ function montarGerFicha(form, d, c, prefill, usaCad) {
   };
   window.addEventListener("message", ouvir);
   d.addEventListener("close", () => { window.removeEventListener("message", ouvir); d.classList.remove("ficha-ger"); if (d._ger === g) d._ger = null; }, { once: true });
-  fr.src = "termos/abrir.html?v=39";
+  fr.src = "termos/abrir.html?v=40";
   return g;
 }
 function ligarFichaGer(form, d, c, prefill) {
@@ -5833,7 +5831,7 @@ function ligarFichaGer(form, d, c, prefill) {
       const f2 = (e.porAba || {})[k] || 0, ok = !f2 && !!(e.ok || {})[k];
       a.classList.toggle("aba-ok", ok); a.classList.toggle("aba-falta", !!f2); a.dataset.n = f2 || ""; });
     if (g.aba === "fdr" && !fia) mostrar("ctt");
-    const x = st(); if (x) x.innerHTML = n ? `<span class="neg">⚠ Faltam ${n} campo(s) para gerar o contrato</span> <span class="muted">— veja as abas em vermelho</span>` : `<span class="pos">✅ Tudo pronto para gerar o contrato</span>`;
+    const x = st(); if (x) x.innerHTML = n ? `<span class="neg" title="Faltam ${n} campo(s) para gerar o contrato: veja as abas em vermelho">⚠ Faltam ${n} campos</span>` : `<span class="pos">✅ Pronto para gerar</span>`;
     // imóvel escolhido pelo "Buscar no Cadastro" do gerador: liga ao imóvel do sistema
     if (!form.imovel.value && e.imvRua) { const im2 = S.imoveis.find(i => norm(i.endereco).trim() === norm(e.imvRua).trim()) || S.imoveis.find(i => norm((i.ficha || {}).end_rua || "").trim() === norm(e.imvRua).trim()); if (im2) setImovel(im2, false); }
   };
@@ -11623,7 +11621,7 @@ async function gerarPdfFormInterno(dados) {
       if (m.tipo === "termo-pronto" && !(m.versao >= 26)) { fim(); rej(new Error("O arquivo termos/abrir.js do site está desatualizado (ou o navegador guardou o antigo). Troque-o no GitHub pelo da v27 e aperte Ctrl+F5.")); return; }
       if (m.tipo === "termo-pronto") fr.contentWindow.postMessage({ tipo: "termo", html, xlsx, arquivos, codigo: "", novoCodigo: "", dados, gerarPdf: true }, "*");
       if (m.tipo === "termo-pdf") { fim(); if (m.erro) rej(new Error("Formulário interno: " + m.erro)); else res(m.buf); } };
-    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=39";
+    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=40";
   });
 }
 // planilhas montadas uma vez (valem 5 minutos) — deixa o formulário interno rápido
