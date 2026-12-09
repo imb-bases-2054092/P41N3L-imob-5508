@@ -133,6 +133,26 @@
         ".ger-emb .section .toggle-icon{display:none!important}.ger-emb .section-header{cursor:default!important}" +
         ".ger-trava .section-body{pointer-events:none;opacity:.78}.ger-trava .btn-limpar-secao{display:none!important}.ger-trava .section-title::after{content:'  🔒 vem do cadastro';font-size:.72em;font-weight:600;color:#7a5a00}" +
         ".tm-slots{display:grid;grid-template-columns:1fr 1fr;gap:16px}.tm-slot small{display:block;color:#5f6b85;margin-top:6px;font-size:.8rem}.opcao-btn.ger-tm-off{opacity:.35;pointer-events:none}" +
+        ".ger-trava .ger-livre{pointer-events:auto!important}.ger-trava .ger-livre .opcao-btn{border-color:#e0a800!important}" +
+        ".ger-pes{grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:4px 8px!important}.ger-pes>*{grid-column:span 2!important;min-width:0}" +
+        ".ger-pes>:nth-child(1){order:1}.ger-pes>:nth-child(2){order:2;grid-column:span 5!important}.ger-pes>:nth-child(3){order:3}.ger-pes>:nth-child(4){order:4;grid-column:span 3!important}" +
+        ".ger-pes>:nth-child(5){order:5}.ger-pes>:nth-child(9){order:6}.ger-pes>:nth-child(10){order:7}.ger-pes>:nth-child(6){order:8}.ger-pes>:nth-child(7){order:9}.ger-pes>:nth-child(8){order:10}" +
+        ".ger-pes.ger-pj>:nth-child(2){order:1;grid-column:span 6!important}.ger-pes.ger-pj>:nth-child(4){order:2;grid-column:span 3!important}.ger-pes.ger-pj>:nth-child(3){order:3;grid-column:span 3!important}" +
+        ".ger-pes.ger-pj>:nth-child(5){order:4;grid-column:span 3!important}.ger-pes.ger-pj>:nth-child(9){order:5}.ger-pes.ger-pj>:nth-child(10){order:6}.ger-pes.ger-pj>:nth-child(7){order:7}.ger-pes.ger-pj>:nth-child(8){order:8;grid-column:span 3!important}" +
+        ".ger-pes .opcao-btn-nacionalidade{padding:4px 2px!important;font-size:12px!important}.ger-pes .opcoes-grupo{flex-wrap:nowrap}" +
+        ".ger-end:not([style*=none]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;padding-top:6px!important;margin-top:0!important}" +
+        ".ger-end>.sublabel{grid-column:1;grid-row:1;margin-bottom:2px!important}.ger-end>.grid-4{grid-column:1;grid-row:2}.ger-end>[id$=endereco2-block]{grid-column:2;grid-row:1/3;margin-top:0!important}" +
+        ".ger-end .sublabel{padding-top:0!important;border-top:0!important;margin-bottom:2px!important}.ger-end .grid-4{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr) minmax(0,1.5fr)!important;gap:4px 8px!important;margin-top:0!important}.ger-end .grid-4>.col-span-2{grid-column:span 1!important}" +
+        ".ger-end .pill-naopossui,.ger-end .endereco2-desfazer{padding:3px 10px!important;font-size:12px!important;margin-top:2px!important}" +
+        ".ger-topo{grid-template-columns:auto auto minmax(170px,1fr) minmax(0,2.4fr)!important}.ger-topo>.field .opcao-btn{flex:0 0 auto!important;min-width:38px!important;padding:4px 12px!important}" +
+        ".ger-dtcas:not([style*=none]){display:grid!important;grid-template-columns:110px auto;column-gap:6px;align-items:center;justify-content:start}.ger-dtcas>label:first-child{grid-column:1/-1}" +
+        ".ger-dtcas .casamento-lei-pills{display:flex!important;gap:4px;flex-wrap:nowrap;margin:0!important}.ger-dtcas .confirm-pill{white-space:nowrap;margin:0!important}" +
+        ".ger-desc{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:end}.ger-desc>label{grid-column:1/-1}.ger-desc>.opcoes-grupo .opcao-btn{flex:0 0 auto!important;padding:4px 12px!important}" +
+        ".ger-desc #bloco_desconto_campos .grid-2{margin-top:0!important}" +
+        ".ger-enc4{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px 10px!important}#bloco-encargos{padding:8px 10px!important;margin-top:2px!important}#bloco-encargos>div:first-child{margin-bottom:4px!important}" +
+        ".ger-enc4 .opcao-btn-encargos{padding:4px 3px!important;font-size:11.5px!important;min-width:0!important;white-space:nowrap}" +
+        "#sec-garantia .campo-dica{display:none!important}#sec-garantia .section-body>.field>.opcoes-grupo .opcao-btn{padding:4px 10px!important}" +
+        ".ger-imgrt{grid-template-columns:minmax(0,3fr) minmax(0,1.5fr) minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.6fr)!important;gap:4px 8px!important}.ger-imgrt>*{grid-column:auto!important}#imgrt-fields-block .sublabel{margin-bottom:2px!important}" +
         ".ger-clausulas{margin-top:2px;padding-top:6px;border-top:1px dashed #cfdcf0}.ger-soler .section-body,.ger-soler .busca-cadastro-card,.ger-soler #dropzone_import{pointer-events:none}.ger-soler .btn-limpar-secao{display:none!important}.ger-clausulas>.sublabel{display:block;margin:0!important;padding:0!important;border:0!important}" +
         ".ger-emb .section-body-contrato{align-items:start!important}.ger-emb .section-body-contrato>div{align-content:start}" +
         ".ger-soler .section,.ger-soler .section.secao-completa{background:#fff!important;border-color:#cfdcf0!important}.ger-soler .section>.section-header,.ger-soler .section.secao-completa>.section-header{background:#eef1f6!important}" +
@@ -145,8 +165,8 @@
         new MutationObserver(function () { if (x.classList.contains("collapsed")) x.classList.remove("collapsed"); }).observe(x, { attributes: true, attributeFilter: ["class"] }); });
       var $id = function (i) { return document.getElementById(i); };
       // as abas da ficha
-      var G = { imp: ["dropzone_import", ".busca-cadastro-card"], imv: ["sec-imovel"], lcd: ["sec-locadores"], ctt: ["sec-contrato"], lct: ["sec-locatarios"], gar: ["sec-garantia"], fdr: ["sec-fiadores"], st: ["sec-testemunhas", "sec-obs"] };
-      var MAPA = { "sec-imovel": "imv", "sec-locadores": "lcd", "sec-contrato": "ctt", "sec-locatarios": "lct", "sec-garantia": "gar", "sec-fiadores": "fdr", "sec-testemunhas": "st", "sec-obs": "st" };
+      var G = { imp: ["dropzone_import", ".busca-cadastro-card"], imv: ["sec-imovel"], lcd: ["sec-locadores"], ctt: ["sec-contrato", "sec-garantia"], lct: ["sec-locatarios"], fdr: ["sec-fiadores"], st: ["sec-testemunhas", "sec-obs"] };
+      var MAPA = { "sec-imovel": "imv", "sec-locadores": "lcd", "sec-contrato": "ctt", "sec-locatarios": "lct", "sec-garantia": "ctt", "sec-fiadores": "fdr", "sec-testemunhas": "st", "sec-obs": "st" };
       function mostrar(aba) {
         var alvo = (G[aba] || []).map(function (x) { return x.charAt(0) === "." ? document.querySelector(x) : $id(x); });
         [].forEach.call(cont.children, function (x) { x.classList.toggle("ger-off", alvo.indexOf(x) < 0); });
@@ -174,13 +194,34 @@
         var ts0 = window.testemunhasSelecionadas;
         if (typeof ts0 === "function") window.testemunhasSelecionadas = function () { if (slots[0] && slots[1] && typeof TESTEMUNHAS_FIXAS !== "undefined") return [TESTEMUNHAS_FIXAS[slots[0] - 1], TESTEMUNHAS_FIXAS[slots[1] - 1]]; return ts0.apply(this, arguments); };
       }
+      // v39: desconto/carência com meses e valor na frente dos pills; área de inundação volta para o Imóvel (vem do cadastro do imóvel)
       var fDesc = $id("tipo_desconto") && $id("tipo_desconto").closest(".field"), fInu = $id("obs_area_inundacao") && $id("obs_area_inundacao").closest(".field");
-      if (tsb && fDesc && fInu) {
-        // na coluna da esquerda do Contrato, logo abaixo do valor: desconto/carência (já estava ali) e área de inundação
-        var esq = fDesc.parentNode, bx = document.createElement("div"); bx.className = "ger-clausulas col-span-2"; bx.innerHTML = '<span class="sublabel">📌 Cláusulas especiais</span>';
-        esq.insertBefore(bx, fDesc); fInu.classList.remove("col-span-3"); fInu.classList.add("col-span-2"); esq.insertBefore(fInu, fDesc.nextSibling);
-        try { ["tipo_desconto", "desconto_meses", "desconto_valor", "obs_area_inundacao"].forEach(function (k) { FIELD_TO_SECAO[k] = "sec-contrato"; }); } catch (x) {}
+      if (fDesc) fDesc.classList.add("ger-desc");
+      if (fInu) fInu.classList.add("ger-inu");
+      // v39: encargos numa linha só (textos curtos nos pills; o valor gravado não muda)
+      var enc = document.querySelector("#bloco-encargos .grid-2"); if (enc) enc.classList.add("ger-enc4");
+      [].forEach.call(document.querySelectorAll(".opcao-btn-encargos"), function (b) { var v = b.getAttribute("data-valor") || ""; b.title = v; b.textContent = /^Org/.test(v) ? "Órgão / Condom." : /IMOB/.test(v) ? "Na IMOB" : /Aplica/.test(v) ? "Não se aplica" : b.textContent; });
+      [].forEach.call(document.querySelectorAll('.opcao-btn[data-for="caucao_banco"]'), function (b) { var v = b.getAttribute("data-valor"); b.title = b.textContent; b.textContent = v === "BB" ? "Banco do Brasil" : v === "CEF" ? "Caixa (CEF)" : b.textContent; });
+      // v39: imóvel garantia (fiador) numa linha só; dicas viram exemplo dentro do campo
+      var ig = $id("imgrt-fields-block"); if (ig) { var igg = ig.querySelector(".grid-4"); if (igg) igg.classList.add("ger-imgrt"); }
+      var igd = $id("imgrt_descricao"); if (igd && !igd.placeholder) igd.placeholder = 'Ex.: UM LOTE DE TERRENO sob nº 10 da Quadra "A", bem como suas benfeitorias';
+      // v39: conta caução do sistema no lugar do "Locação sem imóvel garantia" (que só aparece com fiador)
+      var osg = $id("obs_sem_garantia_field"), cauF = null;
+      if (osg) { cauF = document.createElement("div"); cauF.className = "field"; cauF.id = "ger-cauc-field"; cauF.style.display = "none"; cauF.style.gridColumn = "span 2";
+        cauF.innerHTML = '<label>Conta caução (sistema)</label><select id="ger_cauc_sel"></select><div class="ger-cauc-txt" style="display:none"></div>';
+        osg.parentNode.insertBefore(cauF, osg.nextSibling);
+        cauF.querySelector("select").addEventListener("change", function () { msg({ tipo: "ger-cauc-sel", v: this.value }); }); }
+      // v39: pessoas em 2 linhas, endereços numa linha (endereço 1 e 2 lado a lado), nº/casados/regime numa linha
+      function arrumar() {
+        [].forEach.call(document.querySelectorAll('[id$="-block"]'), function (b) {
+          if (/^(lcd|lct|fdr)\d+-block$/.test(b.id)) { var g = b.querySelector(".grid-4"); if (!g) return; g.classList.add("ger-pes");
+            var sx = g.firstElementChild; g.classList.toggle("ger-pj", !!(sx && getComputedStyle(sx).display === "none")); }
+          else if (/^(lcd|lct|fdr)-endereco-block$/.test(b.id)) b.classList.add("ger-end"); });
+        ["sec-locatarios", "sec-fiadores", "sec-locadores"].forEach(function (i) { var sb = document.querySelector("#" + i + " > .section-body"); if (sb) sb.classList.add("ger-topo"); });
+        [].forEach.call(document.querySelectorAll('[id$="-data-casamento-field"]'), function (f) { f.classList.add("ger-dtcas"); });
+        if (cauF) { var gv = ($id("garantia") || {}).value || "", tem = !!cauF.getAttribute("data-tem"); cauF.style.display = tem && /CAU/.test(gv) ? "" : "none"; }
       }
+      arrumar();
       // prazo: Residenciais = 30 meses (sozinho); Comerciais = escolher 30 ou 60
       var prazoAuto = false;
       function ajustarPrazo() { var fins = ($id("fins") || {}).value || "", b60 = document.querySelector('.opcao-btn[data-for="prazo"][data-valor^="60"]'); if (b60) b60.style.display = fins === "RESIDENCIAIS" ? "none" : ""; }
@@ -217,7 +258,7 @@
         return { pend: pend, porAba: porAba, ok: ok, obsOk: obsOk, garantia: vv("garantia"), fins: vv("fins"), imvRua: vv("imv_rua"), obs: vv("observacoes"), fiadores: !!(sf && sf.style.display !== "none") };
       }
       var tmr = null;
-      function relatar() { clearTimeout(tmr); tmr = setTimeout(function () { try { desenharSlots(); } catch (x) {} try { if (typeof atualizarAvisoPendencias === "function") atualizarAvisoPendencias(); } catch (x) {} msg({ tipo: "ger-estado", estado: estado() }); }, 200); }
+      function relatar() { clearTimeout(tmr); tmr = setTimeout(function () { try { desenharSlots(); } catch (x) {} try { arrumar(); } catch (x) {} try { if (typeof atualizarAvisoPendencias === "function") atualizarAvisoPendencias(); } catch (x) {} msg({ tipo: "ger-estado", estado: estado() }); }, 200); }
       document.addEventListener("input", relatar, true); document.addEventListener("change", relatar, true);
       document.addEventListener("click", function () { setTimeout(relatar, 30); }, true);
       var cid = $id("contractId"); function poeCid() { if (cid && P.cid) cid.value = P.cid; }
@@ -225,9 +266,16 @@
       window.__embMsg = function (d) {
         if (d.tipo === "ger-aba") { mostrar(d.aba); return true; }
         if (d.tipo === "ger-cad") { // imóvel + locadores do cadastro do sistema
-          try { var it = processarLinhaCadastro(d.row) || { campos: {} }, cc = {}; Object.keys(it.campos || {}).forEach(function (k) { if (/^(imv_|lcd|num_lcd)/.test(k)) cc[k] = it.campos[k]; });
+          try { var it = processarLinhaCadastro(d.row) || { campos: {} }, cc = {}; Object.keys(it.campos || {}).forEach(function (k) { if (/^(imv_|lcd|num_lcd)/.test(k) || (k === "obs_area_inundacao" && /^(Sim|Não)$/.test(String(it.campos[k] || "")))) cc[k] = it.campos[k]; });
+            if (fInu) fInu.classList.toggle("ger-livre", !cc.obs_area_inundacao); // imóvel sem essa resposta no cadastro: responde aqui (vai para o cadastro do imóvel ao salvar)
             window.__cad = d.travar && (d.travar.imv || d.travar.lcd) ? cc : null; dentro = true; try { adf(cc); if (typeof reformatarCamposImportados === "function") reformatarCamposImportados(cc); } finally { dentro = false; } } catch (x) {}
           travar(d.travar); relatar(); return true; }
+        if (d.tipo === "ger-cauc" && cauF) { // contas caução do sistema
+          var sel = cauF.querySelector("select"), tx = cauF.querySelector(".ger-cauc-txt");
+          if (d.texto) { sel.style.display = "none"; tx.style.display = ""; tx.textContent = d.texto; }
+          else { var h = "", gr = null; (d.ops || []).forEach(function (o) { if (o.gr !== gr) { if (gr) h += "</optgroup>"; gr = o.gr; if (gr) h += '<optgroup label="' + gr.replace(/"/g, "&quot;") + '">'; }
+              h += '<option value="' + String(o.v).replace(/"/g, "&quot;") + '">' + String(o.t).replace(/</g, "&lt;") + "</option>"; }); if (gr) h += "</optgroup>"; sel.innerHTML = h; sel.value = d.valor || ""; }
+          cauF.setAttribute("data-tem", "1"); arrumar(); return true; }
         if (d.tipo === "ger-set") { // ex.: conta da caução escolhida no sistema
           try { var it2 = processarLinhaCadastro(d.row) || { campos: {} }, c2 = {}, re = new RegExp(d.re); Object.keys(it2.campos || {}).forEach(function (k) { if (re.test(k)) c2[k] = it2.campos[k]; }); dentro = true; try { adf(c2); } finally { dentro = false; } } catch (x) {}
           relatar(); return true; }
@@ -393,10 +441,16 @@
       ".ger-emb .btn-secundario{padding:5px 12px!important;margin:2px 0 6px!important;font-size:13px!important}.ger-emb .tm-slots{gap:12px!important}.ger-emb .tm-slot small{margin-top:3px!important}" +
       // Import Especial em 2 colunas: busca à esquerda, a pessoa escolhida à direita (cabe sem rolar a janela)
       ".ger-emb .ie-overlay{padding:6px!important;align-items:stretch!important;overflow:hidden!important}" +
-      ".ger-emb .ie-modal{max-width:1160px!important;max-height:calc(100vh - 12px);display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto auto auto auto minmax(0,1fr);column-gap:16px;padding:10px 14px!important;overflow:hidden}" +
+      ".ger-emb .ie-modal{max-width:1500px!important;max-height:calc(100vh - 12px);display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,2.1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);column-gap:16px;padding:10px 14px!important;overflow:hidden}" +
       ".ger-emb .ie-header,.ger-emb .ie-sub{grid-column:1/-1}.ger-emb .ie-sub{margin-bottom:6px!important}.ger-emb .ie-modal>input[type=text]{grid-column:1;padding:6px 10px!important}" +
       ".ger-emb .ie-status{grid-column:1}.ger-emb .ie-resultados{grid-column:1;max-height:none!important;min-height:0;overflow:auto!important}" +
       ".ger-emb .ie-res{padding:5px 10px!important}.ger-emb .ie-detalhe{grid-column:2;grid-row:3/6;overflow:auto;min-height:0;margin:0!important;padding-top:0!important;border-top:0!important}" +
+      ".ger-emb .ie-detalhe:not([style*=none]){display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:12px;align-content:start}" +
+      ".ger-emb .ie-detalhe>*{grid-column:1}.ger-emb #ie_obs_area{grid-column:2;grid-row:1/span 20;align-self:start}.ger-emb #ie_obs_area .ie-obs{margin:0}" +
+      ".ger-emb .ie-banner{padding:6px 10px!important;margin-bottom:6px!important;font-size:12.5px!important}.ger-emb .ie-pessoa{padding:7px 10px!important;margin-bottom:6px!important}" +
+      ".ger-emb .ie-pessoa-origem{margin-bottom:3px!important}.ger-emb .ie-dados{gap:1px 10px!important;font-size:12px!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}" +
+      ".ger-emb .ie-pessoa-check{margin-top:4px!important}.ger-emb .ie-slots{gap:5px!important;margin-bottom:4px!important}.ger-emb .ie-slot{padding:4px 10px!important}" +
+      ".ger-emb .ie-secao-titulo{margin:2px 0 4px!important}.ger-emb .ie-nota{margin-bottom:6px!important}.ger-emb .ie-obs-item{padding:4px 0!important}" +
       ".ger-emb .conf-cad-ov{padding:6px!important}.ger-emb .conf-cad{max-height:calc(100vh - 12px)!important;padding:10px 14px!important}</style>";
     html = html.replace(/<\/head>/i, function (m) { return estilo + m; });
     html = html.replace(/<body[^>]*>/i, function (m) { return m + aviso; });
@@ -406,5 +460,5 @@
     instalarFetch(d.xlsx, d.arquivos || {}); // garante a troca também depois da reabertura do documento
     avisarDownload();
   });
-  window.parent.postMessage({ tipo: "termo-pronto", versao: 38 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
+  window.parent.postMessage({ tipo: "termo-pronto", versao: 39 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
 })();
