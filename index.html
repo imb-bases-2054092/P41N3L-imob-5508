@@ -1077,6 +1077,19 @@ dialog.ficha-imv .hint{font-size:12px}
 .pg-v{border:1px solid #dfe6f1;background:#f6f8fb;border-radius:6px;padding:5px 8px;font-size:13px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1d2433}
 .pg-end{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;margin-top:6px;padding-top:2px;border-top:1px dashed #cfdcf0}.pg-end.pg-end2{grid-template-columns:minmax(0,1fr)}
 .pg-nao{display:inline-block;font-size:12px;font-weight:700;color:#1a2d6b;background:#eef2f9;border:1px solid #cfdcf0;border-radius:999px;padding:3px 12px;margin-top:2px}
+/* v43: pessoas do locador editáveis no formato da ficha do contrato */
+.pe-sec [hidden]{display:none!important}
+.pe-sec .pg-c input,.pe-sec .pg-c select{width:100%;border:1px solid #c9d4e6;background:#fff;border-radius:6px;padding:5px 8px;font-size:13px;line-height:18px;min-height:0;color:#1d2433}
+.pe-sec .pg-c input:disabled{background:#f6f8fb;border-color:#dfe6f1}
+.pe-sec .pg-c input:focus{outline:2px solid #9fb6e6;outline-offset:0;border-color:#5b7fc7}
+.pe-g>.pe-sexo,.pe-g>.pe-est_civil,.pe-g>.pe-nac,.pe-g>.pe-cpf,.pe-g>.pe-tel{grid-column:span 4}.pe-g>.pe-nome{grid-column:span 10}
+.pe-g>.pe-prof,.pe-g>.pe-email{grid-column:span 6}.pe-g>.pe-rg,.pe-g>.pe-oe{grid-column:span 3}
+.pe-pj .pe-p1 .pe-sexo,.pe-pj .pe-p1 .pe-oe{display:none}
+.pe-pj .pe-p1 .pe-nome{grid-column:span 12;order:1}.pe-pj .pe-p1 .pe-prof{grid-column:span 6;order:2}.pe-pj .pe-p1 .pe-est_civil{grid-column:span 6;order:3}
+.pe-pj .pe-p1 .pe-nac{grid-column:span 6;order:4}.pe-pj .pe-p1 .pe-cpf{grid-column:span 4;order:5}.pe-pj .pe-p1 .pe-rg{grid-column:span 4;order:6}
+.pe-pj .pe-p1 .pe-tel{grid-column:span 4;order:7}.pe-pj .pe-p1 .pe-email{grid-column:span 6;order:8}
+.pe-bar{margin:0 0 6px;gap:8px;align-items:center}
+dialog.ficha-loc .ficha-sec[data-sec=imv] .tw{max-height:520px;overflow:auto}
 </style>
 </head>
 <body>

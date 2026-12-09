@@ -585,7 +585,7 @@ function modal({ titulo, corpo, ok = "Salvar", salvar, extra = "", extraDir = ""
   const d = $("#dlg"), tok = d._mtok = (d._mtok || 0) + 1;
   if (aoFechar) d.addEventListener("close", function fx() { if (d.open || d._mtok !== tok) { if (d._mtok !== tok) d.removeEventListener("close", fx); return; } d.removeEventListener("close", fx); aoFechar(); }); // ignora o "close" atrasado da janela anterior
   d.style.width = xxxl ? "min(1900px, calc(100vw - 20px))" : xxl ? "min(1560px, calc(100vw - 32px))" : xl ? "min(1180px, calc(100vw - 32px))" : largo ? "min(900px, calc(100vw - 32px))" : "";
-  d.classList.toggle("xl", !!xl); d.classList.remove("ficha-ger", "ficha-imv"); d._ger = null;
+  d.classList.toggle("xl", !!xl); d.classList.remove("ficha-ger", "ficha-imv", "ficha-loc"); d._ger = null;
   d.innerHTML = `<form novalidate>
     <div class="dlg-h"><h2>${esc(titulo)}</h2>${cab ? `<div class="dlg-cab">${cab}</div>` : ""}<button type="button" class="x" data-x aria-label="Fechar">×</button></div>
     <div class="dlg-b">${corpo}<p class="err" data-err></p></div>
@@ -2658,7 +2658,7 @@ function formImovelEd(i) {
       <label class="fl"><span>Carteira</span><select name="carteira" ${dis}>${Object.entries(CARTEIRAS).map(([k, v]) => opt(k, v, (i.carteira || "administrado") === k)).join("")}</select></label>
       <label class="fl"><span>Taxa adm. %</span><input name="taxa_adm" inputmode="decimal" value="${n2(i.taxa_adm)}" ${dis}></label></div>
     ${irHTML(i)}
-    <label class="fl"><span>Observações do imóvel</span><textarea name="obs" rows="2" ${dis}>${esc(i.obs || "")}</textarea></label>`;
+    <label class="fl"><span>Observações do imóvel</span><textarea name="obs" rows="5" ${dis}>${esc(i.obs || "")}</textarea></label>`;
 }
 function lerImovelEd(f, i) {
   const taxa = parseMoney(f.taxa_adm.value);
@@ -2709,7 +2709,7 @@ function formImovel() {
       <label class="fl"><span>Taxa adm. %</span><input name="taxa_adm" inputmode="decimal" value="${n2(i.taxa_adm)}" ${dis}></label>
     </div>
     ${irHTML(i)}
-    <label class="fl"><span>Observações do imóvel</span><textarea name="obs" rows="2" ${dis}></textarea></label>
+    <label class="fl"><span>Observações do imóvel</span><textarea name="obs" rows="5" ${dis}></textarea></label>
     ${caracteristicasHTML(i, true)}
     <datalist id="dl-locadores">${(S.locadores || []).filter(l => l.ativo).map(l => `<option value="${esc(l.nome)}">`).join("")}</datalist>
     <p class="hint">O imóvel passa a <b>Alugado</b> só quando um contrato é ligado a ele (tela Contratos). Carteira: <b>Administrado</b> = de terceiros · <b>Próprio</b> = da imobiliária (100%) · <b>Particular do sócio</b> = 0%.</p>`;
@@ -2978,7 +2978,30 @@ function pesFichaHTML(g, rot, src) {
   const topo = `<div class="pg-topo">${cel("Nº de " + pl.toLowerCase(), pj ? "PJ" : qtd, 1, "pg-qtd")}${dois ? cel("Casados entre si?", v(g + "_casados"), 1) + (/^s/i.test(v(g + "_casados")) ? cel("Regime de casamento", v(g + "_regime"), 1, "pg-larga") + cel("Data do casamento", v(g + "_data_casamento"), 1) : "") : ""}</div>`;
   const corpo = pj ? `<div class="pg-tit">Dados da empresa</div>${pes(g + "1")}${v(g + "2_nome") ? `<div class="pg-tit">Representante</div>${pes(g + "2", true)}` : ""}`
     : `<div class="pg-tit">${rot} 1</div>${pes(g + "1")}${dois || v(g + "2_nome") ? `<div class="pg-tit">${rot} 2</div>${pes(g + "2")}` : ""}`;
-  return `<div class="pg-sec">${topo}${corpo}<div class="pg-end${dois || pj ? " pg-end2" : ""}">${end(1, pj ? "Endereço da sede" : g === "fdr" ? "Endereço residencial" : "Endereço")}${end(2, pj ? "Endereço do representante" : "Endereço 2 (opcional)")}</div></div>`;
+  return `<div class="pg-sec">${topo}${corpo}<div class="pg-end pg-end2">${end(1, pj ? "Endereço da sede" : g === "fdr" ? "Endereço residencial" : "Endereço")}${end(2, pj ? "Endereço do representante" : "Endereço 2 (opcional)")}</div></div>`;
+}
+// v43: pessoas do cadastro do locador, editáveis, no mesmo formato da ficha do contrato
+function pesEditHTML(g, f, dis) {
+  const rot = (PG_ROT[g] || [g, g])[0];
+  const cel = (k, pf, pj, cls) => `<label class="pg-c ${cls}"><span data-pf="${esc(pf)}" data-pj="${esc(pj || pf)}">${esc(pf)}</span>${campoInp(CPK[k], f[k] || "", dis)}</label>`;
+  const tit = (pf, pj) => `<div class="pg-tit" data-pf="${esc(pf)}" data-pj="${esc(pj)}">${esc(pf)}</div>`;
+  const pes = (p, um) => { const c = (x, pf, pj) => cel(p + "_" + x, pf, um ? pj : pf, "pe-" + x);
+    return `<div class="pg-g pe-g">${c("sexo", "Sexo")}${c("nome", "Nome completo", "Nome da empresa")}${c("est_civil", "Estado civil", "Natureza jurídica")}${c("prof", "Profissão", "Atividade econômica")}${c("nac", "Nacionalidade", "Cargo do representante")}${c("cpf", "CPF", "CNPJ")}${c("rg", "RG", "NIRE")}${c("oe", "Órgão / UF")}${c("tel", "Telefone")}${c("email", "E-mail")}</div>`; };
+  const end = (n, pf, pj) => `<div class="pg-end-b">${tit(pf, pj)}<div class="pg-g pg-g3">${cel(g + "_end" + n + "_rua", "Endereço (rua e nº)", "", "")}${cel(g + "_end" + n + "_bairro", "Bairro", "", "")}${cel(g + "_end" + n + "_cidade", "Município/UF", "", "")}</div></div>`;
+  return `<div class="pg-sec pe-sec" data-g="${g}"><div class="pg-topo">${cel(g + "_qtd", "Nº de " + (PG_ROT[g] || [g, g])[1].toLowerCase(), "", "pg-qtd")}${cel(g + "_casados", "Casados entre si?", "", "pe-casal")}${cel(g + "_regime", "Regime de casamento", "", "pe-casal pg-larga")}${cel(g + "_data_casamento", "Data do casamento", "", "pe-casal")}</div>
+    <div class="pe-p1">${tit(rot + " 1", "Dados da empresa")}${pes(g + "1", true)}</div><div class="pe-p2">${tit(rot + " 2", "Representante")}${pes(g + "2", false)}</div>
+    <div class="pg-end pg-end2">${end(1, "Endereço", "Endereço da sede")}${end(2, "Endereço 2 (opcional)", "Endereço do representante")}</div></div>`;
+}
+function ligarPesEdit(d) {
+  const sec = $(".pe-sec", d); if (!sec) return () => {};
+  const g = sec.dataset.g, val = k => (($(`[data-f="${k}"]`, d) || {}).value || "").trim();
+  const sync = () => { const q = val(g + "_qtd") || "1", pj = /PJ/i.test(q), dois = q === "2";
+    sec.classList.toggle("pe-pj", pj);
+    $$("[data-pf]", sec).forEach(s => (s.textContent = pj ? s.dataset.pj : s.dataset.pf));
+    $$(".pe-casal", sec).forEach(x => (x.hidden = !dois));
+    $(".pe-p2", sec).hidden = !(dois || pj || val(g + "2_nome")); };
+  const iq = $(`[data-f="${g}_qtd"]`, d); if (iq) { iq.addEventListener("input", sync); iq.addEventListener("change", sync); }
+  sync(); return sync;
 }
 function abasImovelHTML(i, ctts) {
   // v22: imóvel e locador são dados do CADASTRO (imóvel e Cadastros › Locadores); locatários e fiadores vêm só do contrato ligado
@@ -4808,8 +4831,13 @@ function proximoCodigo() {
   return "L." + yy + "." + String((n.length ? Math.max(...n) : 0) + 1).padStart(3, "0");
 }
 function campoHTML(cp, v, dis) {
-  const nm = `data-f="${cp.k}" ${dis}`;
   const lbl = cp.t.replace(/^(Locador|Locatário|Fiador)(es|s)? ?\d? · /, "").replace(/^(Locadores|Locatários|Fiadores) · /, "").replace(/^Imóvel em garantia · /, "").replace(/^Testemunha \d · /, "");
+  let inp = campoInp(cp, v, dis);
+  if (cp.k === "obs") inp = inp.replace('rows="3"', 'rows="8"');
+  return `<label class="fl${cp.k === "obs" ? " obs-ficha" : cp.tipo === "area" || cp.k.endsWith("_rua") || cp.k === "ig_descricao" ? " largo" : ""}"><span>${esc(lbl)}</span>${inp}</label>`;
+}
+function campoInp(cp, v, dis) {
+  const nm = `data-f="${cp.k}" ${dis}`;
   let inp;
   if (cp.tipo === "dext") { const d = dataDeTexto(v); inp = d || !v ? `<input type="date" ${nm} value="${d}">` : `<input ${nm} value="${esc(v)}" title="Data em texto livre">`; }
   else if (cp.tipo === "sit") inp = `<select ${nm}>${Object.keys(SIT_CTT).map(k => opt(k, k, v === k)).join("")}</select>`;
@@ -4819,8 +4847,7 @@ function campoHTML(cp, v, dis) {
   else if (cp.tipo === "tel") inp = `<input ${nm} value="${esc(fmtTel(v))}" inputmode="tel" placeholder="(19) 9.0000-0000">`;
   else if (cp.tipo === "moeda") inp = `<input ${nm} value="${esc(v)}" inputmode="decimal" placeholder="0,00">`;
   else inp = `<input ${nm} value="${esc(v)}"${cp.tipo === "email" ? ' inputmode="email"' : ""}${cp.tipo === "doc" ? ' inputmode="numeric" placeholder="000.000.000-00"' : ""}>`;
-  if (cp.k === "obs") inp = inp.replace('rows="3"', 'rows="8"');
-  return `<label class="fl${cp.k === "obs" ? " obs-ficha" : cp.tipo === "area" || cp.k.endsWith("_rua") || cp.k === "ig_descricao" ? " largo" : ""}"><span>${esc(lbl)}</span>${inp}</label>`;
+  return inp;
 }
 function formContrato(c, prefill) {
   const novo = !c;
@@ -5445,7 +5472,7 @@ async function abrirTermo(tipo, codigo, novoCodigo, opts) {
     };
     window.addEventListener("message", ouvir);
     d.addEventListener("close", () => { d.classList.remove("termo-dlg", "ger"); window.removeEventListener("message", ouvir); if (d.dataset.mudou) { delete d.dataset.mudou; if (["contratos", "painel", "imoveis", "caucao"].includes(S.page)) render(); } }, { once: true });
-    fr.src = "termos/abrir.html?v=40";
+    fr.src = "termos/abrir.html?v=43";
   } catch (e) { falha(e); }
 }
 // v34: os arquivos do gerador (Word, Excel e rascunho .json) são baixados pelo sistema, um atrás do outro
@@ -5489,7 +5516,7 @@ function motorRodar(fr, html, xlsx, arquivos, codigo, modo, opts) {
       if (m.tipo === "gerador-quer-arquivo" && opts.imp) { const b = opts.imp.buf.slice(0); fr.contentWindow.postMessage({ tipo: "imp-arquivo", nome: opts.imp.nome, buf: b }, "*", [b]); }
       if (m.tipo === "baixar" && m.buf) baixarDoGerador(m.nome, m.buf, m.tipoMime);
       if (m.tipo === "gerador-auto-ok") FILA_BX.then(() => { fim(); res(m); }); };
-    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=40";
+    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=43";
   });
 }
 // de qual aba da ficha é cada campo que o gerador pede
@@ -5764,7 +5791,7 @@ function montarGerFicha(form, d, c, prefill, usaCad) {
   };
   const ouvir = ev => {
     if (ev.source !== fr.contentWindow || !ev.data) return; const m = ev.data;
-    if (m.tipo === "termo-pronto") { if (!(m.versao >= 40)) { const x = st(); if (x) x.innerHTML = `<span class="neg">O arquivo termos/abrir.js do site está desatualizado: troque pelo da v41 e aperte Ctrl+F5.</span>`; const w = $(".ger-wrap", d); if (w) w.classList.remove("carregando"); return; } carregar(); }
+    if (m.tipo === "termo-pronto") { if (!(m.versao >= 43)) { const x = st(); if (x) x.innerHTML = `<span class="neg">O arquivo termos/abrir.js do site está desatualizado: troque pelo da v43 e aperte Ctrl+F5.</span>`; const w = $(".ger-wrap", d); if (w) w.classList.remove("carregando"); return; } carregar(); }
     if (m.tipo === "gerador-sujo") d._sujo = true;
     if (m.tipo === "ger-estado") { const pri = !g.est; g.est = m.estado; if (pri) { okPronto(); setTimeout(() => { const w = $(".ger-wrap", d); if (w) w.classList.remove("carregando"); }, 120); } if (g.aoEstado) g.aoEstado(m.estado); }
     if (m.tipo === "ger-cauc-sel" && g.aoCauc) g.aoCauc(m.v);
@@ -5773,7 +5800,7 @@ function montarGerFicha(form, d, c, prefill, usaCad) {
   };
   window.addEventListener("message", ouvir);
   d.addEventListener("close", () => { window.removeEventListener("message", ouvir); d.classList.remove("ficha-ger"); if (d._ger === g) d._ger = null; }, { once: true });
-  fr.src = "termos/abrir.html?v=40";
+  fr.src = "termos/abrir.html?v=43";
   return g;
 }
 function ligarFichaGer(form, d, c, prefill) {
@@ -7501,8 +7528,8 @@ ACT["loc-ed"] = async el => {
         <label class="chk"><input type="checkbox" name="ativo" ${l.ativo ? "checked" : ""} ${dis}> Ativo</label>
         ${f._origem ? `<p class="hint">Dados das pessoas copiados do contrato ${esc(f._origem)}.</p>` : ""}</div>
       <div class="ficha-sec" data-sec="pessoas" hidden>
-        ${ed && l.nome ? `<div class="filters" style="margin-bottom:8px"><button type="button" class="btn sm" data-puxar>⇣ Copiar de um contrato…</button><span class="hint">Quantidade “2” = duas pessoas; “PJ” = empresa (Locador 1) e representante (Locador 2).</span></div>` : ""}
-        ${bloco("Locador 1 (ou empresa, quando PJ)", pessoaKs("lcd1"))}${bloco("Locador 2 (ou representante, quando PJ)", pessoaKs("lcd2"))}${bloco("Quantidade, casamento e endereços", endKs)}</div>
+        ${ed && l.nome ? `<div class="filters pe-bar"><button type="button" class="btn sm" data-puxar>⇣ Copiar de um contrato…</button><span class="hint">Quantidade “2” = duas pessoas; “PJ” = empresa (Locador 1) e representante (Locador 2).</span></div>` : ""}
+        ${pesEditHTML("lcd", f, dis)}</div>
       <div class="ficha-sec" data-sec="banco" hidden>
         <fieldset class="ficha-b"><legend>Como ele recebe o repasse (padrão)</legend><div class="ficha-g">
           <label class="fl"><span>Forma padrão</span><select name="pg_forma" ${dis}>${opt("", "—", !fPg.forma)}${Object.entries(FORMAS).map(([k, t]) => opt(k, t, fPg.forma === k)).join("")}</select></label>
@@ -7514,7 +7541,7 @@ ACT["loc-ed"] = async el => {
           ${ed ? `<button type="button" class="btn sm" data-fav-novo>+ outro favorecido</button> <span class="hint">outra pessoa ou empresa que recebe alguns imóveis dele; depois escolha no imóvel › <b>Repasse para</b></span>` : ""}</fieldset>` : ""}</div>
       ${ims.length ? `<div class="ficha-sec" data-sec="imv" hidden><div class="tw"><table class="compacta loc-imv"><thead><tr><th>Imóvel</th><th>Situação</th><th>Locatário</th><th>Entrada</th><th>Contrato</th><th>Venc.</th><th class="num">Aluguel</th><th class="num">T. Adm.</th></tr></thead><tbody>${ims.map(linhaImv).join("")}</tbody></table></div><p class="hint">Clique num imóvel para abrir a ficha dele.</p></div>` : ""}`,
     extra: (l.id && pode.editar() ? `<button type="button" class="btn" data-novoctt title="Abre o gerador de contratos já com os dados deste locador">📄 Novo contrato com este locador</button>` : "") + (l.id && pode.editar() && ims.length ? `<button type="button" class="btn" data-int title="Contrato de intermediação e administração com todos os imóveis deste locador">🤝 Contrato de intermediação</button>` : "") + (l.id && pode.admin() && !ims.length ? `<button type="button" class="btn danger" data-del>Excluir</button>` : ""),
-    aoAbrir: (fm, d) => { const bInt = $("[data-int]", d); if (bInt) bInt.addEventListener("click", () => { d.close(); setTimeout(() => gerarIntermediacao(l).catch(falha), 30); });
+    aoAbrir: (fm, d) => { d.classList.add("ficha-imv", "ficha-loc"); const syncPes = ligarPesEdit(d); const bInt = $("[data-int]", d); if (bInt) bInt.addEventListener("click", () => { d.close(); setTimeout(() => gerarIntermediacao(l).catch(falha), 30); });
       $$(".ficha-abas .aba", d).forEach(b => b.addEventListener("click", () => { $$(".ficha-abas .aba", d).forEach(x => x.classList.toggle("on", x === b)); $$(".ficha-sec", d).forEach(s => (s.hidden = s.dataset.sec !== b.dataset.aba)); }));
       $$("[data-f]", d).forEach(x => { const t = CPK[x.dataset.f].tipo; if (t === "tel") mascaraTel(x); if (t === "doc") mascaraDoc(x); });
       ligarLinksCtt(d);
@@ -7529,7 +7556,7 @@ ACT["loc-ed"] = async el => {
         $$("[data-c]", sel).forEach(b => b.addEventListener("click", () => {
           const c = cs.find(x => x.codigo === b.dataset.c), src = fichaLcdDe(c.ficha);
           LCD_KS().forEach(k => { const i = $(`[data-f="${k}"]`, d); if (!i) return; const v = src[k] || ""; const cp = CPK[k]; i.value = cp.tipo === "dext" && i.type === "date" ? dataDeTexto(v) : cp.tipo === "tel" ? fmtTel(v) : v; });
-          sel.remove(); toast(`Dados copiados do contrato ${c.codigo}. Confira e salve.`);
+          sel.remove(); syncPes(); toast(`Dados copiados do contrato ${c.codigo}. Confira e salve.`);
         }));
       });
       const b = $("[data-del]", d); if (b) b.addEventListener("click", async () => { d.close(); if (!(await confirmar("Excluir locador", `Excluir <b>${esc(l.nome)}</b> do cadastro?`, "Excluir"))) return; try { await q(sb.from("locadores").delete().eq("id", l.id)); await recarregarLocadores(); toast("Excluído."); render(); } catch (e) { falha(e); } });
@@ -11636,7 +11663,7 @@ async function gerarPdfFormInterno(dados) {
       if (m.tipo === "termo-pronto" && !(m.versao >= 26)) { fim(); rej(new Error("O arquivo termos/abrir.js do site está desatualizado (ou o navegador guardou o antigo). Troque-o no GitHub pelo da v27 e aperte Ctrl+F5.")); return; }
       if (m.tipo === "termo-pronto") fr.contentWindow.postMessage({ tipo: "termo", html, xlsx, arquivos, codigo: "", novoCodigo: "", dados, gerarPdf: true }, "*");
       if (m.tipo === "termo-pdf") { fim(); if (m.erro) rej(new Error("Formulário interno: " + m.erro)); else res(m.buf); } };
-    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=40";
+    window.addEventListener("message", ouvir); fr.src = "termos/abrir.html?v=43";
   });
 }
 // planilhas montadas uma vez (valem 5 minutos) — deixa o formulário interno rápido
