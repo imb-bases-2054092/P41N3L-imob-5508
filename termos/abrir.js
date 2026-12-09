@@ -128,28 +128,31 @@
       root.classList.add("ger-emb");
       var css = document.createElement("style");
       css.textContent = ".ger-emb header,.ger-emb .sidebar-rapido,.ger-emb .barra-fixa,.ger-emb #contractIdBar{display:none!important}" +
-        ".ger-emb body{padding:0!important;margin:0!important}.ger-emb .container,.ger-emb .main{margin:0 auto!important;max-width:none!important;padding:10px 12px 60px!important}" +
+        ".ger-emb body{padding:0!important;margin:0!important}.ger-emb .container,.ger-emb .main{margin:0 auto!important;max-width:none!important;padding:10px 12px 10px!important}" +
         ".ger-emb .ger-off{display:none!important}.ger-emb .section{margin-bottom:10px!important}" +
         ".ger-emb .section .toggle-icon{display:none!important}.ger-emb .section-header{cursor:default!important}" +
         ".ger-trava .section-body{pointer-events:none;opacity:.78}.ger-trava .btn-limpar-secao{display:none!important}.ger-trava .section-title::after{content:'  🔒 vem do cadastro';font-size:.72em;font-weight:600;color:#7a5a00}" +
         ".tm-slots{display:grid;grid-template-columns:1fr 1fr;gap:16px}.tm-slot small{display:block;color:#5f6b85;margin-top:6px;font-size:.8rem}.opcao-btn.ger-tm-off{opacity:.35;pointer-events:none}" +
         ".ger-trava .ger-livre{pointer-events:auto!important}.ger-trava .ger-livre .opcao-btn{border-color:#e0a800!important}" +
-        ".ger-pes{grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:4px 8px!important}.ger-pes>*{grid-column:span 2!important;min-width:0}" +
-        ".ger-pes>:nth-child(1){order:1}.ger-pes>:nth-child(2){order:2;grid-column:span 5!important}.ger-pes>:nth-child(3){order:3}.ger-pes>:nth-child(4){order:4;grid-column:span 3!important}" +
-        ".ger-pes>:nth-child(5){order:5}.ger-pes>:nth-child(9){order:6}.ger-pes>:nth-child(10){order:7}.ger-pes>:nth-child(6){order:8}.ger-pes>:nth-child(7){order:9}.ger-pes>:nth-child(8){order:10}" +
-        ".ger-pes.ger-pj>:nth-child(2){order:1;grid-column:span 6!important}.ger-pes.ger-pj>:nth-child(4){order:2;grid-column:span 3!important}.ger-pes.ger-pj>:nth-child(3){order:3;grid-column:span 3!important}" +
-        ".ger-pes.ger-pj>:nth-child(5){order:4;grid-column:span 3!important}.ger-pes.ger-pj>:nth-child(9){order:5}.ger-pes.ger-pj>:nth-child(10){order:6}.ger-pes.ger-pj>:nth-child(7){order:7}.ger-pes.ger-pj>:nth-child(8){order:8;grid-column:span 3!important}" +
+        ".ger-pes{grid-template-columns:repeat(24,minmax(0,1fr))!important;gap:4px 8px!important}.ger-pes>*{grid-column:span 4!important;min-width:0}" +
+        ".ger-pes>:nth-child(1){order:1}.ger-pes>:nth-child(2){order:2;grid-column:span 10!important}.ger-pes>:nth-child(3){order:3}.ger-pes>:nth-child(4){order:4;grid-column:span 6!important}" +
+        ".ger-pes>:nth-child(5){order:5}.ger-pes>:nth-child(9){order:6}.ger-pes>:nth-child(10){order:7;grid-column:span 3!important}.ger-pes>:nth-child(6){order:8;grid-column:span 3!important}.ger-pes>:nth-child(7){order:9}.ger-pes>:nth-child(8){order:10;grid-column:span 6!important}" +
+        ".ger-pes>:nth-child(6) label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ger-pes>:nth-child(6) .opcao-btn,.ger-pes>:nth-child(6) button{padding-left:5px!important;padding-right:5px!important;flex:0 0 auto!important}" +
+        ".ger-pes.ger-pj>:nth-child(2){order:1;grid-column:span 12!important}.ger-pes.ger-pj>:nth-child(4){order:2;grid-column:span 6!important}.ger-pes.ger-pj>:nth-child(3){order:3;grid-column:span 6!important}" +
+        ".ger-pes.ger-pj>:nth-child(5){order:4;grid-column:span 6!important}.ger-pes.ger-pj>:nth-child(9){order:5;grid-column:span 4!important}.ger-pes.ger-pj>:nth-child(10){order:6;grid-column:span 4!important}.ger-pes.ger-pj>:nth-child(7){order:7;grid-column:span 4!important}.ger-pes.ger-pj>:nth-child(8){order:8;grid-column:span 6!important}" +
         ".ger-pes .opcao-btn-nacionalidade{padding:4px 2px!important;font-size:12px!important}.ger-pes .opcoes-grupo{flex-wrap:nowrap}" +
         ".ger-end:not([style*=none]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;padding-top:6px!important;margin-top:0!important}" +
         ".ger-end>.sublabel{grid-column:1;grid-row:1;margin-bottom:2px!important}.ger-end>.grid-4{grid-column:1;grid-row:2}.ger-end>[id$=endereco2-block]{grid-column:2;grid-row:1/3;margin-top:0!important}" +
         ".ger-end .sublabel{padding-top:0!important;border-top:0!important;margin-bottom:2px!important}.ger-end .grid-4{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr) minmax(0,1.5fr)!important;gap:4px 8px!important;margin-top:0!important}.ger-end .grid-4>.col-span-2{grid-column:span 1!important}" +
+        ".ger-end.ger-end2:not([style*=none]){grid-template-columns:minmax(0,1fr)}.ger-end.ger-end2>[id$=endereco2-block]{grid-column:1;grid-row:3;margin-top:6px!important}" +
+        ".ger-end.ger-end2 .grid-4{grid-template-columns:minmax(0,3fr) minmax(0,1.2fr) minmax(0,1.5fr)!important}" +
         ".ger-end .pill-naopossui,.ger-end .endereco2-desfazer{padding:3px 10px!important;font-size:12px!important;margin-top:2px!important}" +
         ".ger-topo{grid-template-columns:auto auto minmax(170px,1fr) minmax(0,2.4fr)!important}.ger-topo>.field .opcao-btn{flex:0 0 auto!important;min-width:38px!important;padding:4px 12px!important}" +
         ".ger-dtcas:not([style*=none]){display:grid!important;grid-template-columns:110px auto;column-gap:6px;align-items:center;justify-content:start}.ger-dtcas>label:first-child{grid-column:1/-1}" +
         ".ger-dtcas .casamento-lei-pills{display:flex!important;gap:4px;flex-wrap:nowrap;margin:0!important}.ger-dtcas .confirm-pill{white-space:nowrap;margin:0!important}" +
         ".ger-desc{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:end}.ger-desc>label{grid-column:1/-1}.ger-desc>.opcoes-grupo .opcao-btn{flex:0 0 auto!important;padding:4px 12px!important}" +
         ".ger-desc #bloco_desconto_campos .grid-2{margin-top:0!important}" +
-        ".ger-enc4{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px 10px!important}#bloco-encargos{padding:8px 10px!important;margin-top:2px!important}#bloco-encargos>div:first-child{margin-bottom:4px!important}" +
+        ".ger-enc4{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}.ger-enc4>.field{background:#dfe6f2;border:1px solid #c6d2e6;border-radius:8px;padding:5px 7px 7px!important;margin:0!important}.ger-enc4>.field>label{margin-bottom:3px!important}.ger-enc4 .opcao-btn-encargos:not(.selecionada){background:#fff!important}#bloco-encargos{padding:8px 10px!important;margin-top:2px!important}#bloco-encargos>div:first-child{margin-bottom:4px!important}" +
         ".ger-enc4 .opcao-btn-encargos{padding:4px 3px!important;font-size:11.5px!important;min-width:0!important;white-space:nowrap}" +
         "#sec-garantia .campo-dica{display:none!important}#sec-garantia .section-body>.field>.opcoes-grupo .opcao-btn{padding:4px 10px!important}" +
         ".ger-imgrt{grid-template-columns:minmax(0,3fr) minmax(0,1.5fr) minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.6fr)!important;gap:4px 8px!important}.ger-imgrt>*{grid-column:auto!important}#imgrt-fields-block .sublabel{margin-bottom:2px!important}" +
@@ -216,7 +219,7 @@
         [].forEach.call(document.querySelectorAll('[id$="-block"]'), function (b) {
           if (/^(lcd|lct|fdr)\d+-block$/.test(b.id)) { var g = b.querySelector(".grid-4"); if (!g) return; g.classList.add("ger-pes");
             var sx = g.firstElementChild; g.classList.toggle("ger-pj", !!(sx && getComputedStyle(sx).display === "none")); }
-          else if (/^(lcd|lct|fdr)-endereco-block$/.test(b.id)) b.classList.add("ger-end"); });
+          else if (/^(lcd|lct|fdr)-endereco-block$/.test(b.id)) { b.classList.add("ger-end"); var nq = ($id("num_" + b.id.slice(0, 3)) || {}).value || ""; b.classList.toggle("ger-end2", nq === "2" || nq === "PJ"); } });
         ["sec-locatarios", "sec-fiadores", "sec-locadores"].forEach(function (i) { var sb = document.querySelector("#" + i + " > .section-body"); if (sb) sb.classList.add("ger-topo"); });
         [].forEach.call(document.querySelectorAll('[id$="-data-casamento-field"]'), function (f) { f.classList.add("ger-dtcas"); });
         if (cauF) { var gv = ($id("garantia") || {}).value || "", tem = !!cauF.getAttribute("data-tem"); cauF.style.display = tem && /CAU/.test(gv) ? "" : "none"; }
@@ -460,5 +463,5 @@
     instalarFetch(d.xlsx, d.arquivos || {}); // garante a troca também depois da reabertura do documento
     avisarDownload();
   });
-  window.parent.postMessage({ tipo: "termo-pronto", versao: 39 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
+  window.parent.postMessage({ tipo: "termo-pronto", versao: 40 }, "*"); // v27: o sistema confere a versão deste arquivo (v34: downloads do gerador pelo sistema)
 })();
